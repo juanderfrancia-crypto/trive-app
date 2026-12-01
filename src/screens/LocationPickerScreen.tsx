@@ -177,12 +177,22 @@ export default function LocationPickerScreen() {
     const finalText = referencePoint.trim() ? `${fullAddress} — ${referencePoint.trim()}` : fullAddress
 
     if (returnTo) {
-      navigation.navigate(returnTo, {
-        pickedPickupPoint: finalText,
-        pickedPickupLat: center[1],
-        pickedPickupLng: center[0],
-        returnField,
-      })
+      // popTo (no navigate): navigate() en esta version de React Navigation
+      // puede crear una instancia NUEVA de la pantalla de destino en vez de
+      // reutilizar la que ya estaba en el historial -- eso reiniciaba todo
+      // su estado local (confirmado con un diagnostico real: se veia
+      // "MONTADA" de nuevo y la pestaña volvia a su valor inicial). popTo
+      // SÍ vuelve a la instancia existente y le fusiona los params.
+      navigation.popTo(
+        returnTo,
+        {
+          pickedPickupPoint: finalText,
+          pickedPickupLat: center[1],
+          pickedPickupLng: center[0],
+          returnField,
+        },
+        { merge: true }
+      )
     } else {
       showSuccess(`Punto de recogida guardado: ${finalText}`)
       navigation.goBack()
