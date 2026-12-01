@@ -42,7 +42,8 @@ export async function geocodeMunicipality(name: string): Promise<[number, number
     const lat = parseFloat(first.lat)
     if (isNaN(lng) || isNaN(lat)) return null
     return [lng, lat]
-  } catch {
+  } catch (e) {
+    if (__DEV__) console.warn('geocodeMunicipality falló:', name, e)
     return null
   }
 }
@@ -59,16 +60,17 @@ export async function getRouteGeometry(
   destination: [number, number]
 ): Promise<GeoJSON.LineString | null> {
   try {
-    const res = await fetch(
+    const url =
       `${LOCATIONIQ_DIRECTIONS_URL}/${origin[0]},${origin[1]};${destination[0]},${destination[1]}` +
-        `?key=${LOCATIONIQ_TOKEN}&overview=simplified&geometries=geojson&steps=false&alternatives=false`
-    )
+      `?key=${LOCATIONIQ_TOKEN}&overview=simplified&geometries=geojson&steps=false&alternatives=false`
+    const res = await fetch(url)
     if (!res.ok) return null
     const data = await res.json()
     const geometry = data?.routes?.[0]?.geometry
     if (!geometry || geometry.type !== 'LineString') return null
     return geometry as GeoJSON.LineString
-  } catch {
+  } catch (e) {
+    if (__DEV__) console.warn('getRouteGeometry falló:', e)
     return null
   }
 }
@@ -78,14 +80,20 @@ export async function getRouteGeometry(
  * de ruta entre ambos. Devuelve null si cualquier paso falla -- nunca debe
  * bloquear la publicación de una ruta, es puramente aditivo.
  */
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
 export async function computeRouteGeometryForMunicipalities(
   originName: string,
   destinationName: string
 ): Promise<GeoJSON.LineString | null> {
-  const [originPoint, destPoint] = await Promise.all([
-    geocodeMunicipality(originName),
-    geocodeMunicipality(destinationName),
-  ])
+  // El plan gratuito de LocationIQ permite max. 2 peticiones/segundo -- estas
+  // son 3 peticiones (2 geocodificaciones + 1 de ruta), así que van una por
+  // una con una pausa chica entre cada una, nunca en paralelo (confirmado en
+  // vivo: mandarlas juntas disparó un 429 "Rate Limited").
+  const originPoint = await geocodeMunicipality(originName)
+  await sleep(600)
+  const destPoint = await geocodeMunicipality(destinationName)
   if (!originPoint || !destPoint) return null
+  await sleep(600)
   return getRouteGeometry(originPoint, destPoint)
 }
