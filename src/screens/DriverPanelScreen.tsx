@@ -19,6 +19,7 @@ import { showError, showSuccess } from '../utils/showError'
 import { AppAlert } from '../components/AppAlert'
 import { formatCountdown } from '../hooks/useUpcomingTrip'
 import MiniMapPreview from '../components/MiniMapPreview'
+import RouteLineMap from '../components/RouteLineMap'
 
 interface Passenger {
   booking_id: string
@@ -53,6 +54,7 @@ interface DriverRoute {
   status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
   created_at: string
   passengers?: Passenger[]
+  route_geometry?: GeoJSON.LineString | null
 }
 
 export default function DriverPanelScreen() {
@@ -709,6 +711,12 @@ export default function DriverPanelScreen() {
                   ) : null}
                 </View>
 
+                {route.route_geometry && (
+                  <View style={styles.routeLineWrap}>
+                    <RouteLineMap geometry={route.route_geometry} height={140} />
+                  </View>
+                )}
+
                 <View style={styles.sectionDivider} />
 
                 {/* Seats Status */}
@@ -1297,6 +1305,9 @@ const styles = StyleSheet.create({
   },
 
   // Vehicle Info
+  routeLineWrap: {
+    marginBottom: SPACING.md,
+  },
   vehicleRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

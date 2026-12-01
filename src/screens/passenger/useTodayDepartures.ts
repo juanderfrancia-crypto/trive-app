@@ -35,7 +35,7 @@ export const useTodayDepartures = (municipality: string | null) => {
     try {
       const queryResult = await withTimeout(Promise.resolve(consulta))
       if (queryResult.error) return
-      data = queryResult.data as AvailableRide[] | null
+      data = queryResult.data as unknown as AvailableRide[] | null
     } catch {
       // Tardó demasiado (red inestable): se deja la lista como estaba antes, sin romper la pantalla.
       return

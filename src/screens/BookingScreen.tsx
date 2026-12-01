@@ -17,6 +17,7 @@ import { errorHandler, ErrorType, ErrorSeverity } from '../services/errorHandler
 import { supabase } from '../services/supabase'
 import CancellationPolicyCard from '../components/CancellationPolicyCard'
 import MiniMapPreview from '../components/MiniMapPreview'
+import RouteLineMap from '../components/RouteLineMap'
 
 const formatCOP = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`
 
@@ -150,6 +151,11 @@ export default function BookingScreen() {
             <Text style={styles.summaryMeta}>
               {dateLabel} · {timeLabel} · Asientos {seatList(confirmation.seatNumbers)}
             </Text>
+            {selectedRoute.route_geometry && (
+              <View style={styles.routeLineWrap}>
+                <RouteLineMap geometry={selectedRoute.route_geometry} height={140} />
+              </View>
+            )}
             <View style={styles.summaryDivider} />
             <View style={styles.summaryRow}>
               <Text style={styles.summaryKey}>Conductor</Text>
@@ -792,6 +798,7 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   summaryRowSpaced: { marginTop: 8 },
   pickupMapWrap: { marginTop: 8 },
+  routeLineWrap: { marginTop: SPACING.sm },
   summaryKey: { fontSize: 14, color: COLORS.textSecondary },
   summaryValue: { flex: 1, fontSize: 14, fontWeight: '700', color: COLORS.textPrimary, textAlign: 'right' },
 

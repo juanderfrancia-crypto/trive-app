@@ -14,6 +14,8 @@ import { supabase } from '../../services/supabase'
 import { insertNotificationForUser } from '../../services/notificationInsert'
 import { showSuccess } from '../../utils/showError'
 import { calculateRouteFee, ROUTE_FEE_MIN, ROUTE_FEE_MAX } from '../../utils/platformFees'
+import { withTimeout } from '../../utils/withTimeout'
+import { computeRouteGeometryForMunicipalities } from '../../services/geocoding'
 
 export type VehicleTypeId = 'auto' | 'busetica' | 'buseta'
 export type PaymentMethodId = 'efectivo' | 'nequi' | 'daviplata'
@@ -237,6 +239,20 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
     setServerError(null)
 
     const payload = buildPayload()
+
+    // Linea de ruta: ayuda visual aproximada, NUNCA debe bloquear ni
+    // retrasar mucho la publicacion si el calculo falla o tarda (sin señal,
+    // proveedor caido). 6s de margen total, y si algo falla simplemente se
+    // publica sin geometria -- la ruta sigue funcionando igual que hoy.
+    try {
+      payload.route_geometry = await withTimeout(
+        computeRouteGeometryForMunicipalities(payload.origin, payload.destination),
+        6000
+      )
+    } catch {
+      payload.route_geometry = null
+    }
+
     let route: Route | undefined
     try {
       // El servidor valida documentos, cédula, vehículo y saldo, en ese orden.

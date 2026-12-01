@@ -2400,6 +2400,7 @@ export type Database = {
           pickup_point: string | null
           price_per_seat: number
           route_via: string | null
+          route_geometry: Json | null
           total_seats: number
           vehicle_type: string
         }
@@ -2416,6 +2417,7 @@ export type Database = {
           pickup_point?: string | null
           price_per_seat: number
           route_via?: string | null
+          route_geometry?: Json | null
           total_seats: number
           vehicle_type?: string
         }
@@ -2432,6 +2434,7 @@ export type Database = {
           pickup_point?: string | null
           price_per_seat?: number
           route_via?: string | null
+          route_geometry?: Json | null
           total_seats?: number
           vehicle_type?: string
         }
@@ -2482,6 +2485,7 @@ export type Database = {
           pickup_point_custom: boolean | null
           price_per_seat: number
           route_via: string | null
+          route_geometry: Json | null
           status: string | null
           total_seats: number
           updated_at: string | null
@@ -2509,6 +2513,7 @@ export type Database = {
           pickup_point_custom?: boolean | null
           price_per_seat: number
           route_via?: string | null
+          route_geometry?: Json | null
           status?: string | null
           total_seats?: number
           updated_at?: string | null
@@ -2536,6 +2541,7 @@ export type Database = {
           pickup_point_custom?: boolean | null
           price_per_seat?: number
           route_via?: string | null
+          route_geometry?: Json | null
           status?: string | null
           total_seats?: number
           updated_at?: string | null
@@ -3514,6 +3520,7 @@ export type Database = {
           pickup_point: string | null
           price_per_seat: number | null
           route_via: string | null
+          route_geometry: Json | null
           seats_available_count: number | null
           status: string | null
           total_seats: number | null
@@ -4232,6 +4239,7 @@ export type Database = {
           pickup_point_custom: boolean | null
           price_per_seat: number
           route_via: string | null
+          route_geometry: Json | null
           status: string | null
           total_seats: number
           updated_at: string | null

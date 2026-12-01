@@ -57,7 +57,7 @@ export const useAvailableRides = () => {
         )
       )
       if (fetchError) { setError(fetchError.message); return }
-      setRides((data as AvailableRide[]) || [])
+      setRides((data as unknown as AvailableRide[]) || [])
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error')
     } finally {

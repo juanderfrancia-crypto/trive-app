@@ -54,6 +54,11 @@ export type PublishRoutePayload = {
   route_via?: string;
   dropoff_point?: string;
   vehicle_type: 'auto' | 'taxi' | 'busetica' | 'buseta';
+  /** Línea del trayecto (ayuda visual, aproximada) -- null si no se pudo calcular.
+   * Tipado como `any` solo para que encaje con el tipo `Json` que genera
+   * Supabase para los parámetros de RPC -- en tiempo de ejecución siempre es
+   * un GeoJSON.LineString real (ver computeRouteGeometryForMunicipalities). */
+  route_geometry?: any;
 };
 
 const isMissingColumnError = (err: any, column: string) => {
