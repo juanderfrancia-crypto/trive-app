@@ -4,7 +4,7 @@ import { Text } from '../components/AppText'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Icon from '../components/Icon'
 import KeyboardAvoidingScreen from '../components/KeyboardAvoidingScreen'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute } from '@react-navigation/native'
 import { COLORS, SPACING, RADIUS } from '../theme/theme'
 import Illustration from '../components/illustrations/Illustration'
 import { useAppStore } from '../store/useAppStore'
@@ -39,6 +39,7 @@ type Confirmation = {
 // Trive no recibe ni retiene pagos: el pasajero paga directo al conductor.
 export default function BookingScreen() {
   const navigation = useNavigation<any>()
+  const route = useRoute<any>()
   const selectedRoute = useAppStore((s) => s.selectedRoute)
   const bookingData = useAppStore((s) => s.bookingData)
   const reservationCode: string = bookingData?.reservation_code ?? '---'
@@ -53,6 +54,19 @@ export default function BookingScreen() {
   }, [user?.id])
   const [pickupOption, setPickupOption] = useState<'origin' | 'custom'>('origin')
   const [customPickupPoint, setCustomPickupPoint] = useState('')
+
+  // Resultado del selector de mapa (LocationPickerScreen), si el pasajero lo usó
+  // en vez de -- o para completar -- el texto libre de abajo. El mapa nunca
+  // reemplaza el campo de texto: solo lo rellena, el pasajero puede seguir
+  // editándolo o escribirlo entero a mano como siempre si el mapa falla.
+  useEffect(() => {
+    const picked = route.params?.pickedPickupPoint
+    if (picked) {
+      setPickupOption('custom')
+      setCustomPickupPoint(picked)
+      navigation.setParams({ pickedPickupPoint: undefined })
+    }
+  }, [route.params?.pickedPickupPoint])
   const [dropoffOption, setDropoffOption] = useState<'final' | 'custom'>('final')
   const [customDropoffPoint, setCustomDropoffPoint] = useState('')
   const [pendingBookingIds, setPendingBookingIds] = useState<string[]>(bookingData?.pending_booking_ids ?? [])
@@ -426,14 +440,25 @@ export default function BookingScreen() {
           </TouchableOpacity>
 
           {pickupOption === 'custom' && (
-            <TextInput
-              style={styles.addressInput}
-              placeholder="Ej: Ciudad del Sur, vía a Cali"
-              placeholderTextColor={COLORS.textTertiary}
-              value={customPickupPoint}
-              onChangeText={setCustomPickupPoint}
-              editable={!loading}
-            />
+            <>
+              <TextInput
+                style={styles.addressInput}
+                placeholder="Ej: Ciudad del Sur, vía a Cali"
+                placeholderTextColor={COLORS.textTertiary}
+                value={customPickupPoint}
+                onChangeText={setCustomPickupPoint}
+                editable={!loading}
+              />
+              <TouchableOpacity
+                style={styles.mapPickerLink}
+                onPress={() => navigation.navigate('LocationPicker', { returnTo: 'Booking' })}
+                activeOpacity={0.7}
+                disabled={loading}
+              >
+                <Icon name="MapPin" size={14} color={COLORS.primary} />
+                <Text style={styles.mapPickerLinkText}>Elegir en el mapa</Text>
+              </TouchableOpacity>
+            </>
           )}
         </View>
 
@@ -651,6 +676,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: COLORS.textPrimary,
     backgroundColor: COLORS.surfaceAlt,
+  },
+  mapPickerLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: SPACING.sm,
+    alignSelf: 'flex-start',
+  },
+  mapPickerLinkText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
 
   transferBox: {

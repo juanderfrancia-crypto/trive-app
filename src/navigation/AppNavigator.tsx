@@ -101,9 +101,7 @@ export default function AppNavigator() {
       <Stack.Screen name="TripStatus" getComponent={() => require('../screens/TripStatusScreen').default} />
       <Stack.Screen name="DriverRegister" getComponent={() => require('../screens/DriverRegisterScreen').default} />
       <Stack.Screen name="DriverPanel" getComponent={() => require('../screens/DriverPanelScreen').default} />
-      {/* Temporal: solo para validar MapLibre en un build de desarrollo real,
-          antes de construir LocationPickerScreen. Quitar una vez confirmado. */}
-      <Stack.Screen name="MapSanityCheck" getComponent={() => require('../screens/MapSanityCheckScreen').default} />
+      <Stack.Screen name="LocationPicker" getComponent={() => require('../screens/LocationPickerScreen').default} />
       <Stack.Screen name="DriverOnboarding" getComponent={() => require('../screens/DriverOnboardingScreen').default} />
       <Stack.Screen name="DriverDocuments" getComponent={() => require('../screens/DriverDocumentsScreen').default} />
       <Stack.Screen name="Notifications" getComponent={() => require('../screens/NotificationsScreen').default} />
