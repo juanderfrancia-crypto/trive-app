@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { View, TouchableOpacity, TextInput, StyleSheet, type NativeSyntheticEvent } from 'react-native'
+import { View, TouchableOpacity, TextInput, StyleSheet, Keyboard, ActivityIndicator, type NativeSyntheticEvent } from 'react-native'
 import { Text } from '../components/AppText'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -25,13 +25,15 @@ const FALLBACK_CENTER: [number, number] = [-76.4106, 3.2322]
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 
+interface Suggestion {
+  label: string
+  lat: number
+  lng: number
+}
+
 // Selector visual de punto de encuentro (Fase 2, idea guardada en
 // project_idea_modulo_mapas_geolocalizacion.md). Reemplaza a
 // MapSanityCheckScreen como la pantalla real de esta pieza.
-//
-// PENDIENTE a propósito en esta versión (no es un olvido):
-// - El buscador de arriba es solo visual todavía -- el autocompletado de
-//   direcciones es la siguiente pieza (Fase 2, punto 3), no esta.
 //
 // Integrado desde BookingScreen.tsx vía route.params.returnTo="Booking" --
 // sin ese param, queda en modo de prueba aislado (toast + goBack).
@@ -48,6 +50,12 @@ export default function LocationPickerScreen() {
   const [loadingAddress, setLoadingAddress] = useState(false)
   const [referencePoint, setReferencePoint] = useState('')
   const [locatingGps, setLocatingGps] = useState(false)
+
+  const [searchQuery, setSearchQuery] = useState('')
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const [searching, setSearching] = useState(false)
+  const searchRequestId = useRef(0)
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Nominatim: uso publico gratuito, limite de 1 peticion/seg y requiere un
   // User-Agent identificable -- valido para probar esta pantalla, pendiente
@@ -83,6 +91,63 @@ export default function LocationPickerScreen() {
     // Solo al montar: los cambios posteriores los dispara onRegionDidChange.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Limpia el debounce pendiente si la pantalla se desmonta antes de que dispare.
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current)
+    }
+  }, [])
+
+  // Autocompletado de direcciones -- limitado a Colombia (countrycodes=co)
+  // ya que Trive solo opera aquí. `searchRequestId` descarta respuestas
+  // viejas si el usuario sigue escribiendo mientras una petición anterior
+  // todavía no responde (evita que una respuesta lenta pise a una más
+  // reciente y muestre resultados de otra búsqueda).
+  const searchAddress = useCallback(async (query: string) => {
+    const myRequestId = ++searchRequestId.current
+    setSearching(true)
+    try {
+      const res = await withTimeout(
+        fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&countrycodes=co&limit=5&addressdetails=1`,
+          { headers: { 'User-Agent': 'TriveApp/1.0 (contacto@trivesoft.com)' } }
+        ),
+        8000
+      )
+      const data = await res.json()
+      if (myRequestId !== searchRequestId.current) return
+      setSuggestions(
+        Array.isArray(data)
+          ? data
+              .map((d: any) => ({ label: d.display_name as string, lat: parseFloat(d.lat), lng: parseFloat(d.lon) }))
+              .filter((s: Suggestion) => !isNaN(s.lat) && !isNaN(s.lng))
+          : []
+      )
+    } catch {
+      if (myRequestId === searchRequestId.current) setSuggestions([])
+    } finally {
+      if (myRequestId === searchRequestId.current) setSearching(false)
+    }
+  }, [])
+
+  const handleSearchChange = (text: string) => {
+    setSearchQuery(text)
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current)
+    const trimmed = text.trim()
+    if (trimmed.length < 3) {
+      setSuggestions([])
+      return
+    }
+    searchDebounceRef.current = setTimeout(() => searchAddress(trimmed), 450)
+  }
+
+  const handlePickSuggestion = (s: Suggestion) => {
+    setSuggestions([])
+    setSearchQuery(s.label)
+    Keyboard.dismiss()
+    cameraRef.current?.flyTo({ center: [s.lng, s.lat], zoom: 16, duration: 700 })
+  }
 
   const centerOnGps = useCallback(async () => {
     setLocatingGps(true)
@@ -138,12 +203,35 @@ export default function LocationPickerScreen() {
             <TouchableOpacity style={styles.roundBtn} onPress={() => navigation.goBack()} activeOpacity={0.8}>
               <Icon name="ChevronLeft" size={20} color={COLORS.textPrimary} />
             </TouchableOpacity>
-            {/* Visual por ahora -- el autocompletado de direcciones es la siguiente pieza */}
             <View style={styles.searchPill}>
               <Icon name="Search" size={16} color={COLORS.textTertiary} />
-              <Text style={styles.searchPlaceholder}>Buscar direccion</Text>
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Buscar direccion"
+                placeholderTextColor={COLORS.textTertiary}
+                value={searchQuery}
+                onChangeText={handleSearchChange}
+                returnKeyType="search"
+              />
+              {searching && <ActivityIndicator size="small" color={COLORS.primary} />}
             </View>
           </View>
+
+          {suggestions.length > 0 && (
+            <View style={[styles.suggestionsBox, { top: insets.top + 60 }]}>
+              {suggestions.map((s, idx) => (
+                <TouchableOpacity
+                  key={`${s.lat}-${s.lng}-${idx}`}
+                  style={[styles.suggestionItem, idx < suggestions.length - 1 && styles.suggestionItemBorder]}
+                  onPress={() => handlePickSuggestion(s)}
+                  activeOpacity={0.7}
+                >
+                  <Icon name="MapPin" size={14} color={COLORS.textTertiary} />
+                  <Text style={styles.suggestionText} numberOfLines={2}>{s.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
 
           <View pointerEvents="none" style={styles.pinWrap}>
             <Svg width={36} height={44} viewBox="0 0 38 46">
@@ -213,7 +301,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff', borderRadius: RADIUS.full, paddingHorizontal: SPACING.md, paddingVertical: 10,
     shadowColor: '#0F1A2E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 4,
   },
-  searchPlaceholder: { fontSize: 13, color: COLORS.textTertiary, fontWeight: '500' },
+  searchInput: { flex: 1, fontSize: 13, color: COLORS.textPrimary, fontWeight: '500', padding: 0 },
+
+  suggestionsBox: {
+    position: 'absolute', left: SPACING.lg + 48, right: SPACING.lg,
+    backgroundColor: '#fff', borderRadius: RADIUS.md, overflow: 'hidden',
+    shadowColor: '#0F1A2E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 4,
+  },
+  suggestionItem: {
+    flexDirection: 'row', alignItems: 'center', gap: SPACING.sm,
+    paddingHorizontal: SPACING.md, paddingVertical: 12,
+  },
+  suggestionItemBorder: { borderBottomWidth: 1, borderBottomColor: COLORS.surfaceAlt },
+  suggestionText: { flex: 1, fontSize: 13, color: COLORS.textPrimary },
 
   pinWrap: {
     position: 'absolute', top: '50%', left: '50%',
