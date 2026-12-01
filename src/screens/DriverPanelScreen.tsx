@@ -77,6 +77,17 @@ export default function DriverPanelScreen() {
   } | null>(null)
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({})
   const msgChannelsRef = useRef<Map<string, () => void>>(new Map())
+  // Checklist local (no persistido) de paradas de recogida ya hechas durante
+  // el viaje en curso -- solo ayuda visual al conductor, se reinicia si cierra la app.
+  const [pickedUpIds, setPickedUpIds] = useState<Set<string>>(new Set())
+  const togglePickedUp = (bookingId: string) => {
+    setPickedUpIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(bookingId)) next.delete(bookingId)
+      else next.add(bookingId)
+      return next
+    })
+  }
 
   // Con varias rutas programadas, mostrar el detalle completo de todas apiladas
   // obligaba a un scroll enorme. Ahora solo se ve el detalle de UNA a la vez,
@@ -454,6 +465,47 @@ export default function DriverPanelScreen() {
     return map
   }, [routes])
 
+  // 🚩 Paradas de recogida fuera del origen (ej. "Ciudad del Sur" en el camino
+  // a Cali) -- antes esto solo era una notita bajo el nombre del pasajero,
+  // fácil de pasar por alto. Ahora se destaca en su propia sección.
+  const groupPassengersByPickup = (passengers: Passenger[]) => {
+    const grouped: { [key: string]: Passenger[] } = {}
+    passengers.forEach((passenger) => {
+      if (!passenger.pickup_point_custom) return
+      const pickup = passenger.pickup_point || 'Punto personalizado'
+      if (!grouped[pickup]) grouped[pickup] = []
+      grouped[pickup].push(passenger)
+    })
+    return Object.entries(grouped).map(([pickup, stopPassengers]) => ({ pickup, passengers: stopPassengers }))
+  }
+
+  const pickupStopsByRoute = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof groupPassengersByPickup>>()
+    for (const route of routes) {
+      map.set(route.id, groupPassengersByPickup(route.passengers ?? []))
+    }
+    return map
+  }, [routes])
+
+  // Antes de iniciar el viaje, si hay paradas de recogida fuera del origen,
+  // se le recuerda al conductor para que no se le olviden al salir.
+  const handleStartTrip = (route: DriverRoute) => {
+    const pickupStops = pickupStopsByRoute.get(route.id) ?? []
+    if (pickupStops.length === 0) {
+      updateRouteStatus(route.id, 'in_progress')
+      return
+    }
+    const totalPassengers = pickupStops.reduce((sum, s) => sum + s.passengers.length, 0)
+    const places = pickupStops.map((s) => s.pickup).join(', ')
+    AppAlert.confirm({
+      title: 'Tienes paradas antes de salir',
+      message: `Recuerda recoger a ${totalPassengers} pasajero${totalPassengers !== 1 ? 's' : ''} en: ${places}.`,
+      confirmText: 'Listo, salir ahora',
+      cancelText: 'Esperar',
+      onConfirm: () => updateRouteStatus(route.id, 'in_progress'),
+    })
+  }
+
   if (loading) {
     return (
       <View style={[styles.safeContainer, styles.centered]}>
@@ -676,6 +728,51 @@ export default function DriverPanelScreen() {
                   )}
                 </View>
 
+                {/* Paradas de recogida fuera del origen (ej. "Ciudad del Sur") */}
+                {(pickupStopsByRoute.get(route.id)?.length ?? 0) > 0 && (
+                  <>
+                    <View style={styles.sectionDivider} />
+                    <View style={styles.pickupStopsSection}>
+                      <View style={styles.sectionTitleRow}>
+                        <Icon name="Flag" size={14} color={COLORS.warningDark} />
+                        <Text style={styles.sectionTitle}>Paradas en el camino</Text>
+                      </View>
+                      {(pickupStopsByRoute.get(route.id) ?? []).map((stop, idx) => (
+                        <View key={idx} style={styles.pickupStopItem}>
+                          <View style={styles.pickupStopHeader}>
+                            <Text style={styles.pickupStopLocation} numberOfLines={1}>{stop.pickup}</Text>
+                            <Text style={styles.pickupStopCount}>
+                              {stop.passengers.length} pasajero{stop.passengers.length !== 1 ? 's' : ''}
+                            </Text>
+                          </View>
+                          {stop.passengers.map((p) => {
+                            const done = pickedUpIds.has(p.booking_id)
+                            return (
+                              <View key={p.booking_id} style={styles.pickupStopPassengerRow}>
+                                <Text style={[styles.pickupStopPassengerName, done && styles.pickupStopPassengerNameDone]}>
+                                  {p.name}
+                                </Text>
+                                {route.status === 'in_progress' && (
+                                  <TouchableOpacity
+                                    style={styles.pickedUpToggle}
+                                    onPress={() => togglePickedUp(p.booking_id)}
+                                    activeOpacity={0.7}
+                                  >
+                                    <Icon name={done ? 'CircleCheck' : 'Circle'} size={14} color={done ? COLORS.success : COLORS.textTertiary} />
+                                    <Text style={[styles.pickedUpToggleText, done && styles.pickedUpToggleTextDone]}>
+                                      {done ? 'Recogido' : 'Marcar recogido'}
+                                    </Text>
+                                  </TouchableOpacity>
+                                )}
+                              </View>
+                            )
+                          })}
+                        </View>
+                      ))}
+                    </View>
+                  </>
+                )}
+
                 {/* Passengers List - Grouped by Dropoff Point */}
                 {route.passengers && route.passengers.length > 0 && (
                   <>
@@ -835,7 +932,7 @@ export default function DriverPanelScreen() {
                   <View style={styles.actionsSection}>
                     {/* CTA principal */}
                     <TouchableOpacity
-                      onPress={() => updateRouteStatus(route.id, 'in_progress')}
+                      onPress={() => handleStartTrip(route)}
                       disabled={isUpdating || seatsFilled === 0}
                       activeOpacity={0.85}
                     >
@@ -1499,5 +1596,50 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingBottom: 4,
     backgroundColor: '#fff',
+  },
+
+  // Paradas de recogida fuera del origen
+  pickupStopsSection: {
+    marginBottom: SPACING.sm,
+  },
+  pickupStopItem: {
+    backgroundColor: COLORS.warningLight,
+    borderRadius: RADIUS.md,
+    marginBottom: SPACING.sm,
+    borderWidth: 1,
+    borderColor: COLORS.warningLight,
+    padding: SPACING.md,
+  },
+  pickupStopHeader: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+  },
+  pickupStopLocation: {
+    fontSize: 13, fontWeight: '700', color: COLORS.warningDark, flex: 1,
+  },
+  pickupStopCount: {
+    fontSize: 11, color: COLORS.warningDark, fontWeight: '600',
+  },
+  pickupStopPassengerRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    marginTop: SPACING.sm, gap: 8,
+  },
+  pickupStopPassengerName: {
+    fontSize: 13, fontWeight: '600', color: COLORS.textPrimary, flex: 1,
+  },
+  pickupStopPassengerNameDone: {
+    color: COLORS.textTertiary,
+    textDecorationLine: 'line-through',
+  },
+  pickedUpToggle: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: '#fff', borderRadius: RADIUS.full,
+    paddingHorizontal: 10, paddingVertical: 5,
+    borderWidth: 1, borderColor: COLORS.border,
+  },
+  pickedUpToggleText: {
+    fontSize: 11, fontWeight: '600', color: COLORS.textTertiary,
+  },
+  pickedUpToggleTextDone: {
+    color: COLORS.success,
   },
 })
