@@ -19,6 +19,10 @@ type RouteParams = {
    * Sin esto, se comporta en modo de prueba aislado: solo muestra un toast
    * y vuelve atrás, sin entregarle nada a nadie. */
   returnTo?: string
+  /** Pasa de largo sin tocarse -- le sirve a la pantalla de destino para
+   * saber a cuál de sus campos aplicar el resultado, cuando tiene más de
+   * uno (ej. "origin" vs "destination" en CreateAirportRequestScreen). */
+  returnField?: string
 }
 
 // Puerto Tejada, Cauca -- mismo punto de partida que MapSanityCheckScreen.
@@ -41,7 +45,7 @@ interface Suggestion {
 export default function LocationPickerScreen() {
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
-  const { initialCenter, returnTo } = (route.params ?? {}) as RouteParams
+  const { initialCenter, returnTo, returnField } = (route.params ?? {}) as RouteParams
   const insets = useSafeAreaInsets()
   const cameraRef = useRef<CameraRef>(null)
 
@@ -177,6 +181,7 @@ export default function LocationPickerScreen() {
         pickedPickupPoint: finalText,
         pickedPickupLat: center[1],
         pickedPickupLng: center[0],
+        returnField,
       })
     } else {
       showSuccess(`Punto de recogida guardado: ${finalText}`)

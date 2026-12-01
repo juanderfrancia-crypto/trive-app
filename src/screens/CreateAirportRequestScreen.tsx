@@ -3,7 +3,7 @@ import { View, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndi
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker'
 import { Text } from '../components/AppText'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute } from '@react-navigation/native'
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../theme/theme'
 import Icon from '../components/Icon'
 import KeyboardAvoidingScreen from '../components/KeyboardAvoidingScreen'
@@ -92,6 +92,7 @@ const VEHICLE_ICON: Record<VehicleTypeId, 'Car' | 'Bus'> = {
 
 export default function CreateAirportRequestScreen() {
   const navigation = useNavigation<any>()
+  const route = useRoute<any>()
   const { createRequest } = useAirportNegotiation()
   const user = useAppStore((s) => s.user)
 
@@ -112,6 +113,24 @@ export default function CreateAirportRequestScreen() {
   const [timeStr, setTimeStr] = useState(initialTime.time)
   const [meridiem, setMeridiem] = useState<Meridiem>(initialTime.meridiem)
   const [loading, setLoading] = useState(false)
+
+  // Resultado del selector de mapa (LocationPickerScreen) -- distingue a cuál
+  // de los dos campos de texto aplicarlo con `returnField`. El mapa nunca
+  // reemplaza el campo de texto: solo lo rellena, se puede seguir editando
+  // a mano como siempre si el mapa falla o no se usa.
+  React.useEffect(() => {
+    const picked = route.params?.pickedPickupPoint
+    if (!picked) return
+    if (route.params?.returnField === 'destination') {
+      setCustomDestination(picked)
+    } else {
+      setOrigin(picked)
+    }
+    navigation.setParams({ pickedPickupPoint: undefined, pickedPickupLat: undefined, pickedPickupLng: undefined, returnField: undefined })
+  }, [route.params?.pickedPickupPoint])
+
+  const openLocationPicker = (field: 'origin' | 'destination') =>
+    navigation.navigate('LocationPicker', { returnTo: 'AirportRequest', returnField: field })
 
   const filteredAirports = airportQuery.length >= 2
     ? (() => {
@@ -261,6 +280,10 @@ export default function CreateAirportRequestScreen() {
                   returnKeyType="next"
                 />
               </View>
+              <TouchableOpacity style={s.mapPickerLink} onPress={() => openLocationPicker('origin')} activeOpacity={0.7}>
+                <Icon name="MapPin" size={13} color={COLORS.primary} />
+                <Text style={s.mapPickerLinkText}>Elegir en el mapa</Text>
+              </TouchableOpacity>
             </View>
 
             {tripType === 'airport' ? (
@@ -334,6 +357,10 @@ export default function CreateAirportRequestScreen() {
                     </TouchableOpacity>
                   )}
                 </View>
+                <TouchableOpacity style={s.mapPickerLink} onPress={() => openLocationPicker('destination')} activeOpacity={0.7}>
+                  <Icon name="MapPin" size={13} color={COLORS.primary} />
+                  <Text style={s.mapPickerLinkText}>Elegir en el mapa</Text>
+                </TouchableOpacity>
               </View>
             )}
 
@@ -600,6 +627,8 @@ const s = StyleSheet.create({
   },
   inputRowSelected: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryTint },
   input: { flex: 1, ...TYPOGRAPHY.body, color: COLORS.textPrimary, paddingVertical: SPACING.sm },
+  mapPickerLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs, alignSelf: 'flex-start' },
+  mapPickerLinkText: { ...TYPOGRAPHY.caption, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.primary },
   priceInput: { ...TYPOGRAPHY.h4, fontWeight: TYPOGRAPHY.weight.bold },
   currency: { ...TYPOGRAPHY.h4, color: COLORS.textSecondary },
 
