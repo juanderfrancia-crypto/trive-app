@@ -24,10 +24,12 @@ export const LOCATIONIQ_SEARCH_URL = 'https://us1.locationiq.com/v1/search'
 export const LOCATIONIQ_DIRECTIONS_URL = 'https://us1.locationiq.com/v1/directions/driving'
 
 /**
- * Ubica un municipio de Colombia por nombre (ej. "Puerto Tejada") y devuelve
- * su punto aproximado [lng, lat]. Usado solo para calcular la línea de ruta
+ * Ubica un lugar de Colombia por texto libre y devuelve su punto aproximado
+ * [lng, lat]. Puede ser solo un municipio ("Cali") o un punto más específico
+ * dentro de él ("Parque Principal, Puerto Tejada") -- cuanto más específico
+ * el texto, más preciso el punto. Usado solo para calcular la línea de ruta
  * al publicar -- no para nada que necesite precisión de dirección exacta
- * (para eso está LocationPickerScreen).
+ * de verdad (para eso está LocationPickerScreen, con mapa y pin).
  */
 export async function geocodeMunicipality(name: string): Promise<[number, number] | null> {
   try {
@@ -76,8 +78,10 @@ export async function getRouteGeometry(
 }
 
 /**
- * Atajo: ubica origen y destino por nombre de municipio y calcula la línea
- * de ruta entre ambos. Devuelve null si cualquier paso falla -- nunca debe
+ * Atajo: ubica origen y destino por texto (idealmente "punto específico,
+ * municipio", ej. "Parque Principal, Puerto Tejada" -- no solo el
+ * municipio, que solo ubica el centro del pueblo) y calcula la línea de
+ * ruta entre ambos. Devuelve null si cualquier paso falla -- nunca debe
  * bloquear la publicación de una ruta, es puramente aditivo.
  */
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))

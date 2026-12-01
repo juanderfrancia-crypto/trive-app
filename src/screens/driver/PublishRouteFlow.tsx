@@ -244,9 +244,17 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
     // retrasar mucho la publicacion si el calculo falla o tarda (sin señal,
     // proveedor caido). 6s de margen total, y si algo falla simplemente se
     // publica sin geometria -- la ruta sigue funcionando igual que hoy.
+    //
+    // Se geocodifica el punto de salida/llegada EXACTO que el conductor ya
+    // escribió (ej. "Parque Principal, Puerto Tejada"), no solo el nombre
+    // del municipio -- el municipio solo ubicaba el centro del pueblo,
+    // perdiendo la precision que el conductor ya dio.
     try {
       payload.route_geometry = await withTimeout(
-        computeRouteGeometryForMunicipalities(payload.origin, payload.destination),
+        computeRouteGeometryForMunicipalities(
+          `${payload.pickup_point}, ${payload.origin}`,
+          `${payload.dropoff_point}, ${payload.destination}`
+        ),
         6000
       )
     } catch {
