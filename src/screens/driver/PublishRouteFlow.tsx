@@ -242,20 +242,24 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
 
     // Linea de ruta: ayuda visual aproximada, NUNCA debe bloquear ni
     // retrasar mucho la publicacion si el calculo falla o tarda (sin señal,
-    // proveedor caido). 6s de margen total, y si algo falla simplemente se
+    // proveedor caido). 8s de margen total, y si algo falla simplemente se
     // publica sin geometria -- la ruta sigue funcionando igual que hoy.
     //
     // Se geocodifica el punto de salida/llegada EXACTO que el conductor ya
     // escribió (ej. "Parque Principal, Puerto Tejada"), no solo el nombre
-    // del municipio -- el municipio solo ubicaba el centro del pueblo,
-    // perdiendo la precision que el conductor ya dio.
+    // del municipio. Si ademas escribio "route_via" (una via distinta a la
+    // directa, ej. "Por Cañas Gordas"), se usa como punto de paso obligatorio
+    // para que la linea calculada pase por ahi, no por donde el motor de
+    // rutas cree que es mas rapido -- resuelve el caso real de dos caminos
+    // validos al mismo destino.
     try {
       payload.route_geometry = await withTimeout(
         computeRouteGeometryForMunicipalities(
           `${payload.pickup_point}, ${payload.origin}`,
-          `${payload.dropoff_point}, ${payload.destination}`
+          `${payload.dropoff_point}, ${payload.destination}`,
+          payload.route_via
         ),
-        6000
+        8000
       )
     } catch {
       payload.route_geometry = null

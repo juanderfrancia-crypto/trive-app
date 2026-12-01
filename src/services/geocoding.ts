@@ -51,19 +51,23 @@ export async function geocodeMunicipality(name: string): Promise<[number, number
 }
 
 /**
- * Calcula la ruta real por carretera entre dos puntos y devuelve su
- * geometría (GeoJSON LineString), para dibujarla como ayuda visual -- NO es
- * una ruta exacta calle por calle de cada conductor (el motor de rutas no
- * siempre ofrece alternativas reales, verificado en vivo), es una
- * aproximación del trayecto.
+ * Calcula la ruta real por carretera entre dos o más puntos (el primero es
+ * el origen, el último el destino; cualquiera en el medio es un punto de
+ * paso obligatorio) y devuelve su geometría (GeoJSON LineString), para
+ * dibujarla como ayuda visual -- NO es una ruta exacta calle por calle de
+ * cada conductor, es una aproximación del trayecto. Pasar un punto de paso
+ * (ver computeRouteGeometryForMunicipalities) es la forma de resolver el
+ * caso real de "dos caminos válidos al mismo destino": el motor de rutas no
+ * siempre ofrece alternativas por sí solo (verificado en vivo), pero si se
+ * le obliga a pasar por un punto específico, sí calcula el camino que pasa
+ * por ahí en vez de su "óptimo" por defecto.
  */
-export async function getRouteGeometry(
-  origin: [number, number],
-  destination: [number, number]
-): Promise<GeoJSON.LineString | null> {
+export async function getRouteGeometry(points: [number, number][]): Promise<GeoJSON.LineString | null> {
+  if (points.length < 2) return null
   try {
+    const coordsStr = points.map(([lng, lat]) => `${lng},${lat}`).join(';')
     const url =
-      `${LOCATIONIQ_DIRECTIONS_URL}/${origin[0]},${origin[1]};${destination[0]},${destination[1]}` +
+      `${LOCATIONIQ_DIRECTIONS_URL}/${coordsStr}` +
       `?key=${LOCATIONIQ_TOKEN}&overview=simplified&geometries=geojson&steps=false&alternatives=false`
     const res = await fetch(url)
     if (!res.ok) return null
@@ -83,21 +87,38 @@ export async function getRouteGeometry(
  * municipio, que solo ubica el centro del pueblo) y calcula la línea de
  * ruta entre ambos. Devuelve null si cualquier paso falla -- nunca debe
  * bloquear la publicación de una ruta, es puramente aditivo.
+ *
+ * `viaText` es el texto libre de "Por dónde va" (route_via) que el
+ * conductor ya escribe HOY cuando toma una vía distinta a la directa (su
+ * propio texto de ayuda dice "Solo si tomas una vía distinta a la
+ * directa") -- si viene lleno, se ubica ese lugar y se obliga al motor de
+ * rutas a pasar por ahí, en vez de dejarlo calcular su "óptimo" por
+ * defecto (que puede no ser el camino real de ese conductor). Si viene
+ * vacío, el conductor está confirmando que sí toma la vía directa, y se
+ * calcula esa ruta normal sin punto de paso.
  */
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export async function computeRouteGeometryForMunicipalities(
   originName: string,
-  destinationName: string
+  destinationName: string,
+  viaText?: string
 ): Promise<GeoJSON.LineString | null> {
-  // El plan gratuito de LocationIQ permite max. 2 peticiones/segundo -- estas
-  // son 3 peticiones (2 geocodificaciones + 1 de ruta), así que van una por
-  // una con una pausa chica entre cada una, nunca en paralelo (confirmado en
-  // vivo: mandarlas juntas disparó un 429 "Rate Limited").
+  // El plan gratuito de LocationIQ permite max. 2 peticiones/segundo -- van
+  // una por una con una pausa chica entre cada una, nunca en paralelo
+  // (confirmado en vivo: mandarlas juntas disparó un 429 "Rate Limited").
   const originPoint = await geocodeMunicipality(originName)
   await sleep(600)
   const destPoint = await geocodeMunicipality(destinationName)
   if (!originPoint || !destPoint) return null
+
+  let viaPoint: [number, number] | null = null
+  if (viaText && viaText.trim()) {
+    await sleep(600)
+    viaPoint = await geocodeMunicipality(`${viaText.trim()}, ${originName}`)
+  }
+
   await sleep(600)
-  return getRouteGeometry(originPoint, destPoint)
+  const points = viaPoint ? [originPoint, viaPoint, destPoint] : [originPoint, destPoint]
+  return getRouteGeometry(points)
 }
