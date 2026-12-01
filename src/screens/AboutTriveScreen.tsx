@@ -81,6 +81,13 @@ export default function AboutTriveScreen() {
           ))}
         </View>
 
+        {/* Requisito del plan gratuito de LocationIQ (uso comercial permitido
+            con un enlace visible a locationiq.com) -- usado para detectar
+            direcciones al elegir un punto de recogida en el mapa. */}
+        <TouchableOpacity onPress={() => Linking.openURL('https://locationiq.com')} activeOpacity={0.7}>
+          <Text style={styles.attribution}>Búsqueda de direcciones por LocationIQ.com</Text>
+        </TouchableOpacity>
+
         <Text style={styles.footer}>© 2026 Trive. Todos los derechos reservados.</Text>
       </ScrollView>
     </SafeAreaView>
@@ -163,5 +170,6 @@ const styles = StyleSheet.create({
   contactValue: { ...TYPOGRAPHY.bodyMedium, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.textPrimary },
   divider: { height: 1, backgroundColor: COLORS.borderLight, marginHorizontal: SPACING.lg },
 
+  attribution: { ...TYPOGRAPHY.caption, color: COLORS.primary, textAlign: 'center', marginTop: SPACING.sm },
   footer: { ...TYPOGRAPHY.caption, color: COLORS.textTertiary, textAlign: 'center', marginTop: SPACING.md },
 })

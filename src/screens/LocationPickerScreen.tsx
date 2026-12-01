@@ -11,6 +11,7 @@ import KeyboardAvoidingScreen from '../components/KeyboardAvoidingScreen'
 import { COLORS, SPACING, RADIUS } from '../theme/theme'
 import { withTimeout } from '../utils/withTimeout'
 import { showSuccess } from '../utils/showError'
+import { LOCATIONIQ_TOKEN, LOCATIONIQ_REVERSE_URL, LOCATIONIQ_SEARCH_URL } from '../services/geocoding'
 
 type RouteParams = {
   initialCenter?: [number, number]
@@ -57,17 +58,12 @@ export default function LocationPickerScreen() {
   const searchRequestId = useRef(0)
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Nominatim: uso publico gratuito, limite de 1 peticion/seg y requiere un
-  // User-Agent identificable -- valido para probar esta pantalla, pendiente
-  // de revisar si aguanta el volumen real de produccion (ver memoria de
-  // la idea de mapas).
   const reverseGeocode = useCallback(async ([lng, lat]: [number, number]) => {
     setLoadingAddress(true)
     try {
       const res = await withTimeout(
         fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-          { headers: { 'User-Agent': 'TriveApp/1.0 (contacto@trivesoft.com)' } }
+          `${LOCATIONIQ_REVERSE_URL}?key=${LOCATIONIQ_TOKEN}&format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`
         ),
         8000
       )
@@ -110,8 +106,7 @@ export default function LocationPickerScreen() {
     try {
       const res = await withTimeout(
         fetch(
-          `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&countrycodes=co&limit=5&addressdetails=1`,
-          { headers: { 'User-Agent': 'TriveApp/1.0 (contacto@trivesoft.com)' } }
+          `${LOCATIONIQ_SEARCH_URL}?key=${LOCATIONIQ_TOKEN}&format=json&q=${encodeURIComponent(query)}&countrycodes=co&limit=5&addressdetails=1`
         ),
         8000
       )
