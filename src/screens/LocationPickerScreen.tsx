@@ -113,7 +113,11 @@ export default function LocationPickerScreen() {
     const finalText = referencePoint.trim() ? `${fullAddress} — ${referencePoint.trim()}` : fullAddress
 
     if (returnTo) {
-      navigation.navigate(returnTo, { pickedPickupPoint: finalText })
+      navigation.navigate(returnTo, {
+        pickedPickupPoint: finalText,
+        pickedPickupLat: center[1],
+        pickedPickupLng: center[0],
+      })
     } else {
       showSuccess(`Punto de recogida guardado: ${finalText}`)
       navigation.goBack()

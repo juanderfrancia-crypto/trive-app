@@ -21,6 +21,8 @@ export interface Booking {
   dropoff_point_custom?: boolean;
   pickup_point?: string;
   pickup_point_custom?: boolean;
+  pickup_lat?: number;
+  pickup_lng?: number;
   created_at: string;
   updated_at: string;
 }
@@ -37,7 +39,9 @@ export const useBookings = () => {
     dropoffPoint?: string,
     dropoffPointCustom?: boolean,
     pickupPoint?: string,
-    pickupPointCustom?: boolean
+    pickupPointCustom?: boolean,
+    pickupLat?: number,
+    pickupLng?: number
   ) => {
     try {
       setError(null);
@@ -52,6 +56,8 @@ export const useBookings = () => {
           p_dropoff_custom: dropoffPointCustom ?? false,
           p_pickup_point: pickupPoint ?? undefined,
           p_pickup_custom: pickupPointCustom ?? false,
+          p_pickup_lat: pickupLat ?? undefined,
+          p_pickup_lng: pickupLng ?? undefined,
         })),
         12000
       );

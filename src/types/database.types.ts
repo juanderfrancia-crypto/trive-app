@@ -491,6 +491,8 @@ export type Database = {
           payment_marked_at: string | null
           payment_method: string | null
           payment_status: string | null
+          pickup_lat: number | null
+          pickup_lng: number | null
           pickup_point: string | null
           pickup_point_custom: boolean | null
           price: number
@@ -515,6 +517,8 @@ export type Database = {
           payment_marked_at?: string | null
           payment_method?: string | null
           payment_status?: string | null
+          pickup_lat?: number | null
+          pickup_lng?: number | null
           pickup_point?: string | null
           pickup_point_custom?: boolean | null
           price: number
@@ -539,6 +543,8 @@ export type Database = {
           payment_marked_at?: string | null
           payment_method?: string | null
           payment_status?: string | null
+          pickup_lat?: number | null
+          pickup_lng?: number | null
           pickup_point?: string | null
           pickup_point_custom?: boolean | null
           price?: number
@@ -4325,6 +4331,8 @@ export type Database = {
           p_dropoff_point?: string
           p_payment_method?: string
           p_pickup_custom?: boolean
+          p_pickup_lat?: number
+          p_pickup_lng?: number
           p_pickup_point?: string
           p_route_id: string
           p_seat_numbers: number[]
@@ -4343,6 +4351,8 @@ export type Database = {
           payment_marked_at: string | null
           payment_method: string | null
           payment_status: string | null
+          pickup_lat: number | null
+          pickup_lng: number | null
           pickup_point: string | null
           pickup_point_custom: boolean | null
           price: number
@@ -4406,6 +4416,8 @@ export type Database = {
         Args: {
           p_booking_ids: string[]
           p_pickup_custom?: boolean
+          p_pickup_lat?: number
+          p_pickup_lng?: number
           p_pickup_point: string
         }
         Returns: number

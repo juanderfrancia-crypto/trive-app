@@ -16,6 +16,7 @@ import { useNetworkStatus } from '../hooks/useNetworkStatus'
 import { errorHandler, ErrorType, ErrorSeverity } from '../services/errorHandler'
 import { supabase } from '../services/supabase'
 import CancellationPolicyCard from '../components/CancellationPolicyCard'
+import MiniMapPreview from '../components/MiniMapPreview'
 
 const formatCOP = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`
 
@@ -33,6 +34,8 @@ type Confirmation = {
   total: number
   pickup: string
   dropoff: string
+  pickupLat?: number
+  pickupLng?: number
 }
 
 // Reserva4: punto de llegada y forma de pago. Reserva5: confirmación (misma pantalla).
@@ -54,6 +57,13 @@ export default function BookingScreen() {
   }, [user?.id])
   const [pickupOption, setPickupOption] = useState<'origin' | 'custom'>('origin')
   const [customPickupPoint, setCustomPickupPoint] = useState('')
+  // Coordenadas reales del punto elegido en el mapa (si se usó) -- solo para
+  // poder mostrar el mini-mapa después. El texto de arriba sigue siendo la
+  // fuente de verdad del punto de recogida; si el pasajero edita el texto a
+  // mano después de usar el mapa, estas coordenadas quedan desactualizadas
+  // a propósito (se limpian abajo cuando eso pasa).
+  const [customPickupLat, setCustomPickupLat] = useState<number | undefined>(undefined)
+  const [customPickupLng, setCustomPickupLng] = useState<number | undefined>(undefined)
 
   // Resultado del selector de mapa (LocationPickerScreen), si el pasajero lo usó
   // en vez de -- o para completar -- el texto libre de abajo. El mapa nunca
@@ -64,7 +74,9 @@ export default function BookingScreen() {
     if (picked) {
       setPickupOption('custom')
       setCustomPickupPoint(picked)
-      navigation.setParams({ pickedPickupPoint: undefined })
+      setCustomPickupLat(route.params?.pickedPickupLat)
+      setCustomPickupLng(route.params?.pickedPickupLng)
+      navigation.setParams({ pickedPickupPoint: undefined, pickedPickupLat: undefined, pickedPickupLng: undefined })
     }
   }, [route.params?.pickedPickupPoint])
   const [dropoffOption, setDropoffOption] = useState<'final' | 'custom'>('final')
@@ -149,6 +161,11 @@ export default function BookingScreen() {
               <Text style={styles.summaryKey}>Recogida</Text>
               <Text style={styles.summaryValue}>{confirmation.pickup}</Text>
             </View>
+            {confirmation.pickupLat != null && confirmation.pickupLng != null && (
+              <View style={styles.pickupMapWrap}>
+                <MiniMapPreview lat={confirmation.pickupLat} lng={confirmation.pickupLng} />
+              </View>
+            )}
             <View style={[styles.summaryRow, styles.summaryRowSpaced]}>
               <Text style={styles.summaryKey}>Llegada</Text>
               <Text style={styles.summaryValue}>{confirmation.dropoff}</Text>
@@ -215,6 +232,12 @@ export default function BookingScreen() {
 
   const getPickupPoint = () => (pickupOption === 'origin' ? selectedRoute.origin : customPickupPoint.trim())
   const getDropoffPoint = () => (dropoffOption === 'final' ? selectedRoute.destination : customDropoffPoint.trim())
+  // Solo tienen sentido si el punto sigue siendo exactamente el que devolvió
+  // el mapa (ver el onChangeText de arriba, que las limpia si edita el texto).
+  const getPickupCoords = () =>
+    pickupOption === 'custom' && customPickupLat != null && customPickupLng != null
+      ? { lat: customPickupLat, lng: customPickupLng }
+      : undefined
 
   const handleConfirm = async () => {
     if (!authUser) {
@@ -275,6 +298,7 @@ export default function BookingScreen() {
     try {
       const pickupPoint = getPickupPoint()
       const isCustomPickup = pickupOption === 'custom'
+      const pickupCoords = getPickupCoords()
       const dropoffPoint = getDropoffPoint()
       const isCustomDropoff = dropoffOption === 'custom'
       let bookingIds = pendingBookingIds
@@ -290,6 +314,8 @@ export default function BookingScreen() {
           p_booking_ids: bookingIds,
           p_pickup_point: pickupPoint,
           p_pickup_custom: isCustomPickup,
+          p_pickup_lat: pickupCoords?.lat,
+          p_pickup_lng: pickupCoords?.lng,
         })
         if (pickupError) throw pickupError
         await finalizePendingBookings(bookingIds, paymentMethod)
@@ -301,7 +327,9 @@ export default function BookingScreen() {
           dropoffPoint,
           isCustomDropoff,
           pickupPoint,
-          isCustomPickup
+          isCustomPickup,
+          pickupCoords?.lat,
+          pickupCoords?.lng
         )
         bookingIds = reserved.map((b) => b.id)
         await finalizePendingBookings(bookingIds, paymentMethod)
@@ -314,6 +342,8 @@ export default function BookingScreen() {
         total: total_price,
         pickup: pickupPoint,
         dropoff: dropoffPoint,
+        pickupLat: pickupCoords?.lat,
+        pickupLng: pickupCoords?.lng,
       })
       setBookingData(null)
 
@@ -446,7 +476,13 @@ export default function BookingScreen() {
                 placeholder="Ej: Ciudad del Sur, vía a Cali"
                 placeholderTextColor={COLORS.textTertiary}
                 value={customPickupPoint}
-                onChangeText={setCustomPickupPoint}
+                onChangeText={(text) => {
+                  setCustomPickupPoint(text)
+                  // Si edita el texto a mano, la coordenada del mapa ya no
+                  // corresponde a lo que escribió -- se limpia.
+                  setCustomPickupLat(undefined)
+                  setCustomPickupLng(undefined)
+                }}
                 editable={!loading}
               />
               <TouchableOpacity
@@ -755,6 +791,7 @@ const styles = StyleSheet.create({
   summaryDivider: { height: 1, backgroundColor: COLORS.borderLight, marginVertical: 14 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   summaryRowSpaced: { marginTop: 8 },
+  pickupMapWrap: { marginTop: 8 },
   summaryKey: { fontSize: 14, color: COLORS.textSecondary },
   summaryValue: { flex: 1, fontSize: 14, fontWeight: '700', color: COLORS.textPrimary, textAlign: 'right' },
 

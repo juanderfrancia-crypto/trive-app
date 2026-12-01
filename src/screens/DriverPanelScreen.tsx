@@ -18,6 +18,7 @@ import PublishSheet from '../components/driver/PublishSheet'
 import { showError, showSuccess } from '../utils/showError'
 import { AppAlert } from '../components/AppAlert'
 import { formatCountdown } from '../hooks/useUpcomingTrip'
+import MiniMapPreview from '../components/MiniMapPreview'
 
 interface Passenger {
   booking_id: string
@@ -33,6 +34,8 @@ interface Passenger {
   dropoff_point_custom?: boolean
   pickup_point?: string
   pickup_point_custom?: boolean
+  pickup_lat?: number
+  pickup_lng?: number
 }
 
 interface DriverRoute {
@@ -145,6 +148,8 @@ export default function DriverPanelScreen() {
                 dropoff_point_custom,
                 pickup_point,
                 pickup_point_custom,
+                pickup_lat,
+                pickup_lng,
                 passenger:profiles!passenger_id(id, name, email)
               )
             `)
@@ -189,6 +194,8 @@ export default function DriverPanelScreen() {
           dropoff_point_custom: b.dropoff_point_custom || false,
           pickup_point: b.pickup_point || route.pickup_point || route.origin,
           pickup_point_custom: b.pickup_point_custom || false,
+          pickup_lat: b.pickup_lat ?? undefined,
+          pickup_lng: b.pickup_lng ?? undefined,
         }))
         return { ...route, passengers }
       })
@@ -476,7 +483,18 @@ export default function DriverPanelScreen() {
       if (!grouped[pickup]) grouped[pickup] = []
       grouped[pickup].push(passenger)
     })
-    return Object.entries(grouped).map(([pickup, stopPassengers]) => ({ pickup, passengers: stopPassengers }))
+    return Object.entries(grouped).map(([pickup, stopPassengers]) => {
+      // Si alguno de este grupo tiene coordenadas reales (eligió el punto en
+      // el mapa), se usan para el mini-mapa del grupo. Si nadie las tiene
+      // (todos escribieron el texto a mano), simplemente no hay mini-mapa.
+      const withCoords = stopPassengers.find((p) => p.pickup_lat != null && p.pickup_lng != null)
+      return {
+        pickup,
+        passengers: stopPassengers,
+        lat: withCoords?.pickup_lat,
+        lng: withCoords?.pickup_lng,
+      }
+    })
   }
 
   const pickupStopsByRoute = useMemo(() => {
@@ -739,6 +757,11 @@ export default function DriverPanelScreen() {
                       </View>
                       {(pickupStopsByRoute.get(route.id) ?? []).map((stop, idx) => (
                         <View key={idx} style={styles.pickupStopItem}>
+                          {stop.lat != null && stop.lng != null && (
+                            <View style={styles.pickupStopMapWrap}>
+                              <MiniMapPreview lat={stop.lat} lng={stop.lng} height={100} />
+                            </View>
+                          )}
                           <View style={styles.pickupStopHeader}>
                             <Text style={styles.pickupStopLocation} numberOfLines={1}>{stop.pickup}</Text>
                             <Text style={styles.pickupStopCount}>
@@ -1609,6 +1632,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.warningLight,
     padding: SPACING.md,
+    overflow: 'hidden',
+  },
+  pickupStopMapWrap: {
+    marginBottom: SPACING.sm,
+    marginTop: -SPACING.md,
+    marginHorizontal: -SPACING.md,
   },
   pickupStopHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8,
