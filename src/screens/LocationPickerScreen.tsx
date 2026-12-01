@@ -11,7 +11,6 @@ import KeyboardAvoidingScreen from '../components/KeyboardAvoidingScreen'
 import { COLORS, SPACING, RADIUS } from '../theme/theme'
 import { withTimeout } from '../utils/withTimeout'
 import { showSuccess } from '../utils/showError'
-import trivemapStyle from '../assets/mapStyles/trivemap.json'
 
 type RouteParams = {
   initialCenter?: [number, number]
@@ -24,9 +23,7 @@ type RouteParams = {
 // Puerto Tejada, Cauca -- mismo punto de partida que MapSanityCheckScreen.
 const FALLBACK_CENTER: [number, number] = [-76.4106, 3.2322]
 
-// Estilo propio de Trive (ver MiniMapPreview.tsx para el detalle) -- mismo
-// JSON bundleado localmente para los dos lugares donde se usa un mapa.
-const MAP_STYLE = trivemapStyle as any
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 
 // Selector visual de punto de encuentro (Fase 2, idea guardada en
 // project_idea_modulo_mapas_geolocalizacion.md). Reemplaza a

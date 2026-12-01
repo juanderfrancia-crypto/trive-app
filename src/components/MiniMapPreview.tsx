@@ -1,7 +1,6 @@
 import { View, StyleSheet } from 'react-native'
 import { Map, Camera, Marker } from '@maplibre/maplibre-react-native'
 import { COLORS, RADIUS } from '../theme/theme'
-import trivemapStyle from '../assets/mapStyles/trivemap.json'
 
 interface Props {
   lat: number
@@ -10,11 +9,7 @@ interface Props {
   zoom?: number
 }
 
-// Estilo propio de Trive (paleta aprobada: fondo azul-gris, parques verdes,
-// agua celeste, vías por tipo) -- mismas fuentes/tiles de OpenFreeMap, solo
-// se recolorearon las capas. Ver scripts de generación en la memoria del
-// proyecto (idea de mapas) si hay que volver a regenerarlo.
-const MAP_STYLE = trivemapStyle as any
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 
 // Mapa pequeño y NO interactivo -- solo para mostrar visualmente un punto de
 // recogida ya guardado (coordenadas reales, no el texto). Para ELEGIR un
