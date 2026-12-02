@@ -55,6 +55,8 @@ interface DriverRoute {
   created_at: string
   passengers?: Passenger[]
   route_geometry?: GeoJSON.LineString | null
+  pickup_point?: string
+  dropoff_point?: string
 }
 
 export default function DriverPanelScreen() {
@@ -713,7 +715,12 @@ export default function DriverPanelScreen() {
 
                 {route.route_geometry && (
                   <View style={styles.routeLineWrap}>
-                    <RouteLineMap geometry={route.route_geometry} height={140} />
+                    <RouteLineMap
+                      geometry={route.route_geometry}
+                      height={140}
+                      originLabel={route.pickup_point}
+                      destinationLabel={route.dropoff_point}
+                    />
                   </View>
                 )}
 

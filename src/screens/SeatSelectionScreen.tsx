@@ -507,7 +507,12 @@ export default function SeatSelectionScreen() {
 
             {route.route_geometry && (
               <View style={styles.routeLineWrap}>
-                <RouteLineMap geometry={route.route_geometry} height={140} />
+                <RouteLineMap
+                  geometry={route.route_geometry}
+                  height={140}
+                  originLabel={route.pickup_point}
+                  destinationLabel={route.dropoff_point}
+                />
               </View>
             )}
 

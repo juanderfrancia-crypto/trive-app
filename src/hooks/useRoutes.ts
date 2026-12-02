@@ -39,6 +39,8 @@ export interface Route {
   driver_avatar_url?: string;
   vehicle_photo_url?: string | null;
   route_geometry?: any;
+  pickup_point?: string;
+  dropoff_point?: string;
   pickup_lat?: number | null;
   pickup_lng?: number | null;
   dropoff_lat?: number | null;

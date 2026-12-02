@@ -1,18 +1,34 @@
 import { useState } from 'react'
 import { View, TouchableOpacity, Modal, StyleSheet } from 'react-native'
+import { Text } from './AppText'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Map, Camera, GeoJSONSource, Layer, Marker, type LngLatBounds } from '@maplibre/maplibre-react-native'
 import Icon from './Icon'
-import { COLORS, RADIUS, SPACING } from '../theme/theme'
+import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../theme/theme'
 
 interface Props {
   geometry: GeoJSON.LineString
   height?: number
+  /** Nombre amigable del punto (ej. "El plátano"), el mismo texto que el
+   * conductor escribió al publicar -- la gente reconoce esto, no una
+   * dirección formal de mapa. Sin esto, solo se ve un punto sin nombre. */
+  originLabel?: string
+  destinationLabel?: string
 }
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 
-function RouteMapContent({ geometry, interactive }: { geometry: GeoJSON.LineString; interactive: boolean }) {
+function RouteMapContent({
+  geometry,
+  interactive,
+  originLabel,
+  destinationLabel,
+}: {
+  geometry: GeoJSON.LineString
+  interactive: boolean
+  originLabel?: string
+  destinationLabel?: string
+}) {
   const coords = geometry.coordinates as [number, number][]
   const lngs = coords.map((c) => c[0])
   const lats = coords.map((c) => c[1])
@@ -46,11 +62,25 @@ function RouteMapContent({ geometry, interactive }: { geometry: GeoJSON.LineStri
         />
       </GeoJSONSource>
 
-      <Marker lngLat={origin} anchor="center">
-        <View style={[styles.dot, styles.dotOrigin]} />
+      <Marker lngLat={origin} anchor="bottom">
+        <View style={styles.markerStack}>
+          {originLabel && (
+            <View style={styles.labelBubble}>
+              <Text style={styles.labelText} numberOfLines={1}>{originLabel}</Text>
+            </View>
+          )}
+          <View style={[styles.dot, styles.dotOrigin]} />
+        </View>
       </Marker>
-      <Marker lngLat={destination} anchor="center">
-        <View style={[styles.dot, styles.dotDestination]} />
+      <Marker lngLat={destination} anchor="bottom">
+        <View style={styles.markerStack}>
+          {destinationLabel && (
+            <View style={styles.labelBubble}>
+              <Text style={styles.labelText} numberOfLines={1}>{destinationLabel}</Text>
+            </View>
+          )}
+          <View style={[styles.dot, styles.dotDestination]} />
+        </View>
       </Marker>
     </Map>
   )
@@ -62,7 +92,7 @@ function RouteMapContent({ geometry, interactive }: { geometry: GeoJSON.LineStri
 // competir con el gesto de scroll de la pantalla (mismo patrón que
 // MiniMapPreview) -- tocarlo abre una versión grande con zoom/arrastre
 // libres, igual al patrón que usa BlaBlaCar en el detalle de un viaje.
-export default function RouteLineMap({ geometry, height = 160 }: Props) {
+export default function RouteLineMap({ geometry, height = 160, originLabel, destinationLabel }: Props) {
   const insets = useSafeAreaInsets()
   const [expanded, setExpanded] = useState(false)
   const coords = geometry.coordinates as [number, number][]
@@ -75,7 +105,7 @@ export default function RouteLineMap({ geometry, height = 160 }: Props) {
         activeOpacity={0.85}
         onPress={() => setExpanded(true)}
       >
-        <RouteMapContent geometry={geometry} interactive={false} />
+        <RouteMapContent geometry={geometry} interactive={false} originLabel={originLabel} destinationLabel={destinationLabel} />
         <View style={styles.expandHint}>
           <Icon name="ExternalLink" size={13} color="#fff" />
         </View>
@@ -83,7 +113,7 @@ export default function RouteLineMap({ geometry, height = 160 }: Props) {
 
       <Modal visible={expanded} animationType="slide" onRequestClose={() => setExpanded(false)}>
         <View style={styles.fullScreen}>
-          <RouteMapContent geometry={geometry} interactive />
+          <RouteMapContent geometry={geometry} interactive originLabel={originLabel} destinationLabel={destinationLabel} />
           <TouchableOpacity
             style={[styles.closeBtn, { top: insets.top + 10 }]}
             onPress={() => setExpanded(false)}
@@ -134,6 +164,21 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
+  markerStack: { alignItems: 'center' },
+  labelBubble: {
+    maxWidth: 140,
+    backgroundColor: '#fff',
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 3,
+    borderRadius: RADIUS.sm,
+    marginBottom: 4,
+    shadowColor: '#0F1A2E',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  labelText: { ...TYPOGRAPHY.caption, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.textPrimary },
   dot: {
     width: 16,
     height: 16,
