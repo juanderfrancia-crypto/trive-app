@@ -463,15 +463,28 @@ export default function SeatSelectionScreen() {
                 la decisión final antes de elegir asiento. */}
             <View style={styles.driverCard}>
               <View style={styles.driverRow}>
-                {route.driver_avatar_url ? (
-                  <Image source={{ uri: route.driver_avatar_url }} style={styles.driverAvatar} />
-                ) : (
-                  <View style={styles.driverAvatar}>
-                    <Text style={styles.driverInitial}>
-                      {(route.driver_name || 'C').charAt(0).toUpperCase()}
-                    </Text>
-                  </View>
-                )}
+                {/* Foto del conductor + del vehículo juntas en una sola fila (antes
+                    iban en 2 filas separadas por un divisor) -- las dos fotos se ven
+                    de un vistazo sin alargar la tarjeta, que ya creció hoy con el
+                    talón del boleto debajo. */}
+                <View style={styles.photosRow}>
+                  {route.driver_avatar_url ? (
+                    <Image source={{ uri: route.driver_avatar_url }} style={styles.driverAvatar} />
+                  ) : (
+                    <View style={styles.driverAvatar}>
+                      <Text style={styles.driverInitial}>
+                        {(route.driver_name || 'C').charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
+                  {route.vehicle_photo_url ? (
+                    <Image source={{ uri: route.vehicle_photo_url }} style={styles.vehicleThumbSmall} />
+                  ) : (
+                    <View style={styles.vehicleThumbSmall}>
+                      <Icon name="Car" size={20} color={COLORS.primary} />
+                    </View>
+                  )}
+                </View>
                 <View style={styles.driverBody}>
                   <Text style={styles.driverName}>{route.driver_name || 'Conductor'}</Text>
                   <View style={styles.driverStats}>
@@ -491,30 +504,10 @@ export default function SeatSelectionScreen() {
                       </Text>
                     )}
                   </View>
-                </View>
-              </View>
-
-              <View style={styles.cardDivider} />
-
-              <View style={styles.vehicleRow}>
-                {route.vehicle_photo_url ? (
-                  <Image source={{ uri: route.vehicle_photo_url }} style={styles.vehicleThumb} />
-                ) : (
-                  <View style={styles.vehicleThumb}>
-                    <Icon name="Car" size={26} color={COLORS.primary} />
-                  </View>
-                )}
-                <View style={styles.driverBody}>
-                  <Text style={styles.vehicleName}>
-                    {[
-                      route.vehicle_make,
-                      route.vehicle_model,
-                      route.vehicle_color,
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
+                  <Text style={styles.vehicleNameCompact} numberOfLines={1}>
+                    {[route.vehicle_make, route.vehicle_model, route.vehicle_color].filter(Boolean).join(' ')}
+                    {route.vehicle_plate ? ` · ${route.vehicle_plate}` : ''}
                   </Text>
-                  <Text style={styles.vehiclePlate}>Placa {route.vehicle_plate}</Text>
                 </View>
               </View>
 
@@ -699,8 +692,9 @@ const styles = StyleSheet.create({
   routeViaText: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, flexShrink: 1 },
   routeViaPrefix: { fontWeight: '700', color: COLORS.textSecondary },
   routeViaName: { fontWeight: '700', color: COLORS.danger },
-  cardDivider: { height: 1, backgroundColor: COLORS.borderLight },
-  vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.lg },
+  // Las dos fotos (conductor + vehículo) van juntas en una sola fila, ver
+  // nota en el JSX -- ya no hay un divisor ni una segunda fila para el carro.
+  photosRow: { flexDirection: 'row', alignItems: 'center' },
   driverAvatar: {
     width: 44,
     height: 44,
@@ -715,18 +709,20 @@ const styles = StyleSheet.create({
   driverStats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACING.xs, marginTop: 2 },
   driverStatValue: { ...TYPOGRAPHY.labelMedium, color: COLORS.textPrimary, fontWeight: '700' },
   driverStatMuted: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary },
-  vehicleThumb: {
-    width: 68,
-    height: 54,
-    borderRadius: RADIUS.md,
+  vehicleThumbSmall: {
+    width: 36,
+    height: 36,
+    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
     flexShrink: 0,
+    marginLeft: -10,
+    borderWidth: 2,
+    borderColor: COLORS.surface,
   },
-  vehicleName: { ...TYPOGRAPHY.bodyMedium, color: COLORS.textPrimary, fontWeight: TYPOGRAPHY.weight.bold },
-  vehiclePlate: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, marginTop: 2 },
+  vehicleNameCompact: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, marginTop: 3 },
 
   // Talón del boleto (ver project_plan_mejoras_experiencia_dic2026): solo
   // aquí, donde hay UNA sola tarjeta en pantalla, no en listas repetidas.
