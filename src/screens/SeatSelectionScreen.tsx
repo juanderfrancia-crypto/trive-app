@@ -474,8 +474,16 @@ export default function SeatSelectionScreen() {
                       {route.driver_rating ? Number(route.driver_rating).toFixed(1) : 'Nuevo'}
                     </Text>
                     <Text style={styles.driverStatMuted}>
-                      · {Number(route.driver_review_count ?? 0)} reseñas
+                      {/* Viajes se muestra siempre (es una señal de experiencia incluso
+                          sin reseñas); "0 reseñas" se omite en vez de mostrarse -- decir
+                          "cero" desconfía más de lo que ayuda a un conductor nuevo. */}
+                      · {Number(route.driver_trips ?? 0)} {Number(route.driver_trips ?? 0) === 1 ? 'viaje' : 'viajes'}
                     </Text>
+                    {Number(route.driver_review_count ?? 0) > 0 && (
+                      <Text style={styles.driverStatMuted}>
+                        · {Number(route.driver_review_count)} {Number(route.driver_review_count) === 1 ? 'reseña' : 'reseñas'}
+                      </Text>
+                    )}
                   </View>
                 </View>
               </View>
@@ -658,7 +666,7 @@ const styles = StyleSheet.create({
   driverInitial: { ...TYPOGRAPHY.h4, color: COLORS.primary },
   driverBody: { flex: 1 },
   driverName: { ...TYPOGRAPHY.bodyMedium, color: COLORS.textPrimary, fontWeight: '700' },
-  driverStats: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, marginTop: 2 },
+  driverStats: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACING.xs, marginTop: 2 },
   driverStatValue: { ...TYPOGRAPHY.labelMedium, color: COLORS.textPrimary, fontWeight: '700' },
   driverStatMuted: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary },
   vehicleThumb: {

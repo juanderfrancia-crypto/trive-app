@@ -36,6 +36,7 @@ export interface Route {
   driver_name?: string;
   driver_rating?: number;
   driver_trips?: number;
+  driver_review_count?: number;
   driver_avatar_url?: string;
   vehicle_photo_url?: string | null;
   route_geometry?: any;
@@ -93,10 +94,15 @@ export const useRoutes = () => {
 
     const driverIds = Array.from(new Set(rawRoutes.map((route) => route.driver_id)));
     try {
-      const [{ data: profiles }, { data: drivers }] = await withTimeout(
+      const [{ data: profiles }, { data: drivers }, { data: reviews }] = await withTimeout(
         Promise.all([
-          supabase.from('profiles').select('id, name, rating, avatar_url, vehicle_photo_url').in('id', driverIds),
+          supabase.from('profiles').select('id, name, rating, avatar_url, vehicle_photo_url, total_trips').in('id', driverIds),
           supabase.from('drivers').select('id, average_rating').in('id', driverIds),
+          // Conteo real de reseñas por conductor -- antes se mostraba siempre
+          // "0 reseñas" sin importar cuántas hubiera de verdad, porque esta
+          // tabla nunca se consultaba aquí (confianza instantánea, punto 2 de
+          // la lista de mejoras, ver project_plan_mejoras_experiencia_dic2026).
+          supabase.from('reviews').select('reviewee_id').in('reviewee_id', driverIds),
         ])
       );
 
@@ -106,6 +112,10 @@ export const useRoutes = () => {
       const driverMap = new Map(
         (drivers || []).map((item: any) => [item.id, item])
       );
+      const reviewCountMap = new Map<string, number>();
+      for (const r of reviews || []) {
+        reviewCountMap.set(r.reviewee_id, (reviewCountMap.get(r.reviewee_id) ?? 0) + 1);
+      }
 
       return rawRoutes.map((route) => {
         const profile = profileMap.get(route.driver_id);
@@ -115,6 +125,8 @@ export const useRoutes = () => {
           driver_name: route.driver_name ?? profile?.name,
           driver_rating:
             route.driver_rating ?? profile?.rating ?? driver?.average_rating ?? 0,
+          driver_trips: route.driver_trips ?? profile?.total_trips ?? 0,
+          driver_review_count: route.driver_review_count ?? reviewCountMap.get(route.driver_id) ?? 0,
           driver_avatar_url: profile?.avatar_url ?? undefined,
           vehicle_photo_url: profile?.vehicle_photo_url ?? undefined,
         } as Route;
