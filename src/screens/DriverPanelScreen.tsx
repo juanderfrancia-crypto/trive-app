@@ -1328,7 +1328,9 @@ const styles = StyleSheet.create({
   routeViaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs },
   routeViaText: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, flexShrink: 1 },
   routeViaPrefix: { fontWeight: '700', color: COLORS.textSecondary },
-  routeViaName: { fontWeight: '700', color: COLORS.danger },
+  // Antes vinotinto (color de error/alerta) -- se quita, igual que en
+  // "Viajes ahora": no es una alerta, es solo información de la ruta.
+  routeViaName: { fontWeight: '700', color: COLORS.textPrimary },
   vehicleRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

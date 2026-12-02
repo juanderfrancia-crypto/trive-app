@@ -691,7 +691,9 @@ const styles = StyleSheet.create({
   routeViaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs },
   routeViaText: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, flexShrink: 1 },
   routeViaPrefix: { fontWeight: '700', color: COLORS.textSecondary },
-  routeViaName: { fontWeight: '700', color: COLORS.danger },
+  // Antes vinotinto (color de error/alerta) -- se quita, igual que en
+  // "Viajes ahora": no es una alerta, es solo información de la ruta.
+  routeViaName: { fontWeight: '700', color: COLORS.textPrimary },
   // Las dos fotos (conductor + vehículo) van juntas en una sola fila, ver
   // nota en el JSX -- ya no hay un divisor ni una segunda fila para el carro.
   photosRow: { flexDirection: 'row', alignItems: 'center' },
