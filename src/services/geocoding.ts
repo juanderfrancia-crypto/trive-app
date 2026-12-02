@@ -196,6 +196,15 @@ async function isWithinMunicipality(point: [number, number], municipalityName: s
  * cualquier paso falla -- nunca debe bloquear la publicación de una ruta,
  * es puramente aditivo.
  *
+ * `exactPickup`/`exactDropoff` son las coordenadas exactas cuando el
+ * conductor eligió el punto en el mapa (LocationPickerScreen) en vez de
+ * solo escribirlo -- en ese caso NO se adivina nada por texto para ese
+ * lado: se usan tal cual, sin geocodeBounded ni geocodeMunicipality, cero
+ * riesgo de que un nombre informal resuelva al lugar equivocado (el bug
+ * real que motivó geocodeBounded en primer lugar). Si el conductor no usó
+ * el mapa, quedan en null/undefined y se sigue el camino de texto de
+ * siempre.
+ *
  * `viaText` es el texto libre de "Por dónde va" (route_via) que el
  * conductor ya escribe HOY cuando toma una vía distinta a la directa (su
  * propio texto de ayuda dice "Solo si tomas una vía distinta a la
@@ -212,29 +221,59 @@ export async function computeRouteGeometryForMunicipalities(
   originName: string,
   dropoffPoint: string,
   destinationName: string,
-  viaText?: string
+  viaText?: string,
+  exactPickup?: [number, number] | null,
+  exactDropoff?: [number, number] | null
 ): Promise<GeoJSON.LineString | null> {
-  // El plan gratuito de LocationIQ permite max. 2 peticiones/segundo -- van
-  // una por una con una pausa chica entre cada una, nunca en paralelo
-  // (confirmado en vivo: mandarlas juntas disparó un 429 "Rate Limited").
-  const originCenter = await geocodeMunicipality(originName)
-  if (!originCenter) return null
-  await sleep(600)
-  const originPoint = (await geocodeBounded(pickupPoint, originName, originCenter)) ?? originCenter
+  // El plan gratuito de LocationIQ permite max. 2 peticiones/segundo -- las
+  // llamadas que sí se necesitan van una por una con una pausa chica entre
+  // cada una, nunca en paralelo (confirmado en vivo: mandarlas juntas
+  // disparó un 429 "Rate Limited"). `pause()` solo espera antes de una
+  // llamada real -- si el pin exacto del mapa se salta varias llamadas, no
+  // se inventan pausas de más.
+  let madeACall = false
+  const pause = async () => {
+    if (madeACall) await sleep(600)
+    madeACall = true
+  }
 
-  await sleep(600)
-  const destCenter = await geocodeMunicipality(destinationName)
-  if (!destCenter) return null
-  await sleep(600)
-  const destPoint = (await geocodeBounded(dropoffPoint, destinationName, destCenter)) ?? destCenter
+  let originPoint: [number, number] | null
+  let originCenterForVia: [number, number] | null = exactPickup ?? null
+  if (exactPickup) {
+    originPoint = exactPickup
+  } else {
+    await pause()
+    const originCenter = await geocodeMunicipality(originName)
+    if (!originCenter) return null
+    originCenterForVia = originCenter
+    await pause()
+    originPoint = (await geocodeBounded(pickupPoint, originName, originCenter)) ?? originCenter
+  }
+
+  let destPoint: [number, number] | null
+  if (exactDropoff) {
+    destPoint = exactDropoff
+  } else {
+    await pause()
+    const destCenter = await geocodeMunicipality(destinationName)
+    if (!destCenter) return null
+    await pause()
+    destPoint = (await geocodeBounded(dropoffPoint, destinationName, destCenter)) ?? destCenter
+  }
 
   let viaPoint: [number, number] | null = null
   if (viaText && viaText.trim()) {
-    await sleep(600)
-    viaPoint = await geocodeBounded(viaText.trim(), originName, originCenter)
+    if (!originCenterForVia) {
+      await pause()
+      originCenterForVia = await geocodeMunicipality(originName)
+    }
+    if (originCenterForVia) {
+      await pause()
+      viaPoint = await geocodeBounded(viaText.trim(), originName, originCenterForVia)
+    }
   }
 
-  await sleep(600)
+  await pause()
   const points = viaPoint ? [originPoint, viaPoint, destPoint] : [originPoint, destPoint]
   return getRouteGeometry(points)
 }

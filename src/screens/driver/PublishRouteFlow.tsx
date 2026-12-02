@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { View, TextInput, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator } from 'react-native'
 import { Text } from '../../components/AppText'
+import { useNavigation, useRoute } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Icon from '../../components/Icon'
 import KeyboardAvoidingScreen from '../../components/KeyboardAvoidingScreen'
@@ -74,8 +75,12 @@ interface Draft {
   seats: string
   paymentMethods: PaymentMethodId[]
   pickup: string
+  pickupLat: number | null
+  pickupLng: number | null
   routeVia: string
   dropoffPoint: string
+  dropoffLat: number | null
+  dropoffLng: number | null
   description: string
   saveAsTemplate: boolean
 }
@@ -91,8 +96,12 @@ const INITIAL_DRAFT: Draft = {
   seats: '',
   paymentMethods: [],
   pickup: '',
+  pickupLat: null,
+  pickupLng: null,
   routeVia: '',
   dropoffPoint: '',
+  dropoffLat: null,
+  dropoffLng: null,
   description: '',
   saveAsTemplate: false,
 }
@@ -118,6 +127,8 @@ const STEP_LABELS = [
 
 export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOpenWallet }: Props) {
   const insets = useSafeAreaInsets()
+  const navigation = useNavigation<any>()
+  const route = useRoute<any>()
   const user = useAppStore((s) => s.user)
   const setBalance = useAppStore((s) => s.setBalance)
   const { createRoute } = useRoutes()
@@ -159,6 +170,35 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
       active = false
     }
   }, [user?.id])
+
+  // Resultado del selector de mapa (LocationPickerScreen) -- distingue a cuál
+  // de los dos puntos aplicarlo con `returnField`. El mapa no reemplaza el
+  // campo de texto: lo rellena junto con sus coordenadas exactas, que se usan
+  // para calcular la línea de ruta sin adivinar nada por texto (ver
+  // exactPickup/exactDropoff en computeRouteGeometryForMunicipalities). Se
+  // puede seguir editando a mano como siempre si el mapa falla o no se usa.
+  useEffect(() => {
+    const picked = route.params?.pickedPickupPoint
+    if (!picked) return
+    const lat = route.params?.pickedPickupLat
+    const lng = route.params?.pickedPickupLng
+    if (route.params?.returnField === 'dropoff') {
+      setDraft((d) => ({ ...d, dropoffPoint: picked, dropoffLat: lat ?? null, dropoffLng: lng ?? null }))
+    } else {
+      setDraft((d) => ({ ...d, pickup: picked, pickupLat: lat ?? null, pickupLng: lng ?? null }))
+    }
+    navigation.setParams({ pickedPickupPoint: undefined, pickedPickupLat: undefined, pickedPickupLng: undefined, returnField: undefined })
+  }, [route.params?.pickedPickupPoint])
+
+  const openLocationPicker = (field: 'pickup' | 'dropoff') => {
+    const initialCenter: [number, number] | undefined =
+      field === 'pickup' && draft.pickupLat != null && draft.pickupLng != null
+        ? [draft.pickupLng, draft.pickupLat]
+        : field === 'dropoff' && draft.dropoffLat != null && draft.dropoffLng != null
+          ? [draft.dropoffLng, draft.dropoffLat]
+          : undefined
+    navigation.navigate('LocationPicker', { returnTo: 'DriverRegister', returnField: field, initialCenter })
+  }
 
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }))
@@ -215,6 +255,14 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
     if (draft.description.trim()) payload.description = draft.description.trim()
     payload.pickup_point = draft.pickup.trim()
     payload.pickup_point_custom = true
+    if (draft.pickupLat != null && draft.pickupLng != null) {
+      payload.pickup_lat = draft.pickupLat
+      payload.pickup_lng = draft.pickupLng
+    }
+    if (draft.dropoffLat != null && draft.dropoffLng != null) {
+      payload.dropoff_lat = draft.dropoffLat
+      payload.dropoff_lng = draft.dropoffLng
+    }
     return payload
   }
 
@@ -257,6 +305,11 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
     // calculada pase por ahi, no por donde el motor de rutas cree que es mas
     // rapido -- resuelve el caso real de dos caminos validos al mismo
     // destino.
+    const exactPickup: [number, number] | null =
+      payload.pickup_lat != null && payload.pickup_lng != null ? [payload.pickup_lng, payload.pickup_lat] : null
+    const exactDropoff: [number, number] | null =
+      payload.dropoff_lat != null && payload.dropoff_lng != null ? [payload.dropoff_lng, payload.dropoff_lat] : null
+
     try {
       payload.route_geometry = await withTimeout(
         computeRouteGeometryForMunicipalities(
@@ -264,7 +317,9 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
           payload.origin,
           payload.dropoff_point ?? '',
           payload.destination,
-          payload.route_via
+          payload.route_via,
+          exactPickup,
+          exactDropoff
         ),
         15000
       )
@@ -538,8 +593,12 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
           placeholder="Ej: Parque principal de Puerto Tejada"
           placeholderTextColor={COLORS.textTertiary}
           value={draft.pickup}
-          onChangeText={(t) => update('pickup', t)}
+          onChangeText={(t) => setDraft((d) => ({ ...d, pickup: t, pickupLat: null, pickupLng: null }))}
         />
+        <TouchableOpacity style={styles.mapPickerLink} onPress={() => openLocationPicker('pickup')} activeOpacity={0.7}>
+          <Icon name="MapPin" size={13} color={COLORS.primary} />
+          <Text style={styles.mapPickerLinkText}>Elegir en el mapa</Text>
+        </TouchableOpacity>
         <Text style={styles.fieldHint}>De qué punto del origen sale el carro.</Text>
       </View>
 
@@ -562,8 +621,12 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
           placeholder="Ej: Jardín Plaza, Cali"
           placeholderTextColor={COLORS.textTertiary}
           value={draft.dropoffPoint}
-          onChangeText={(t) => update('dropoffPoint', t)}
+          onChangeText={(t) => setDraft((d) => ({ ...d, dropoffPoint: t, dropoffLat: null, dropoffLng: null }))}
         />
+        <TouchableOpacity style={styles.mapPickerLink} onPress={() => openLocationPicker('dropoff')} activeOpacity={0.7}>
+          <Icon name="MapPin" size={13} color={COLORS.primary} />
+          <Text style={styles.mapPickerLinkText}>Elegir en el mapa</Text>
+        </TouchableOpacity>
         <Text style={styles.fieldHint}>A qué punto del destino llega el carro.</Text>
       </View>
 
@@ -884,6 +947,8 @@ const styles = StyleSheet.create({
   // espacio al texto y el placeholder se corta/salta de línea.
   fieldInputCompact: { paddingHorizontal: SPACING.sm },
   fieldHint: { ...TYPOGRAPHY.caption, color: COLORS.textSecondary, marginTop: SPACING.xs },
+  mapPickerLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs, alignSelf: 'flex-start' },
+  mapPickerLinkText: { ...TYPOGRAPHY.caption, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.primary },
 
   summaryLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   summaryLabel: { ...TYPOGRAPHY.bodySmall, color: COLORS.textSecondary },

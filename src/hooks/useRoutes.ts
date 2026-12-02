@@ -39,6 +39,10 @@ export interface Route {
   driver_avatar_url?: string;
   vehicle_photo_url?: string | null;
   route_geometry?: any;
+  pickup_lat?: number | null;
+  pickup_lng?: number | null;
+  dropoff_lat?: number | null;
+  dropoff_lng?: number | null;
 }
 
 // Campos que publish_route acepta en p_route (departure_time en hora local, sin zona).
@@ -60,6 +64,12 @@ export type PublishRoutePayload = {
    * Supabase para los parámetros de RPC -- en tiempo de ejecución siempre es
    * un GeoJSON.LineString real (ver computeRouteGeometryForMunicipalities). */
   route_geometry?: any;
+  /** Coordenadas exactas cuando el conductor eligió el punto en el mapa en
+   * vez de solo escribirlo -- ver geocodeBounded/exactPickup en geocoding.ts. */
+  pickup_lat?: number | null;
+  pickup_lng?: number | null;
+  dropoff_lat?: number | null;
+  dropoff_lng?: number | null;
 };
 
 const isMissingColumnError = (err: any, column: string) => {
