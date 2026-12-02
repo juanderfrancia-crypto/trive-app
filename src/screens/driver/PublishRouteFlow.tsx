@@ -172,20 +172,33 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
   }, [user?.id])
 
   // Resultado del selector de mapa (LocationPickerScreen) -- distingue a cuál
-  // de los dos puntos aplicarlo con `returnField`. El mapa no reemplaza el
-  // campo de texto: lo rellena junto con sus coordenadas exactas, que se usan
-  // para calcular la línea de ruta sin adivinar nada por texto (ver
-  // exactPickup/exactDropoff en computeRouteGeometryForMunicipalities). Se
-  // puede seguir editando a mano como siempre si el mapa falla o no se usa.
+  // de los dos puntos aplicarlo con `returnField`. El mapa SOLO agrega las
+  // coordenadas exactas (para calcular la línea de ruta sin adivinar nada
+  // por texto -- ver exactPickup/exactDropoff en
+  // computeRouteGeometryForMunicipalities); si el conductor ya había
+  // escrito un nombre ("El plátano"), se respeta tal cual -- el pasajero
+  // reconoce ese nombre, no la dirección formal que devuelve el mapa. Solo
+  // si el campo estaba vacío se usa esa dirección como punto de partida
+  // para escribir (igual se puede editar a mano después).
   useEffect(() => {
     const picked = route.params?.pickedPickupPoint
     if (!picked) return
     const lat = route.params?.pickedPickupLat
     const lng = route.params?.pickedPickupLng
     if (route.params?.returnField === 'dropoff') {
-      setDraft((d) => ({ ...d, dropoffPoint: picked, dropoffLat: lat ?? null, dropoffLng: lng ?? null }))
+      setDraft((d) => ({
+        ...d,
+        dropoffPoint: d.dropoffPoint.trim() ? d.dropoffPoint : picked,
+        dropoffLat: lat ?? null,
+        dropoffLng: lng ?? null,
+      }))
     } else {
-      setDraft((d) => ({ ...d, pickup: picked, pickupLat: lat ?? null, pickupLng: lng ?? null }))
+      setDraft((d) => ({
+        ...d,
+        pickup: d.pickup.trim() ? d.pickup : picked,
+        pickupLat: lat ?? null,
+        pickupLng: lng ?? null,
+      }))
     }
     navigation.setParams({ pickedPickupPoint: undefined, pickedPickupLat: undefined, pickedPickupLng: undefined, returnField: undefined })
   }, [route.params?.pickedPickupPoint])
