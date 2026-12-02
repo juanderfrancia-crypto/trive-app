@@ -242,24 +242,31 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
 
     // Linea de ruta: ayuda visual aproximada, NUNCA debe bloquear ni
     // retrasar mucho la publicacion si el calculo falla o tarda (sin señal,
-    // proveedor caido). 8s de margen total, y si algo falla simplemente se
+    // proveedor caido). 15s de margen total (varias peticiones encadenadas
+    // por el acotado de busqueda + verificacion de municipio, ver
+    // geocodeBounded/isWithinMunicipality), y si algo falla simplemente se
     // publica sin geometria -- la ruta sigue funcionando igual que hoy.
     //
     // Se geocodifica el punto de salida/llegada EXACTO que el conductor ya
     // escribió (ej. "Parque Principal, Puerto Tejada"), no solo el nombre
-    // del municipio. Si ademas escribio "route_via" (una via distinta a la
-    // directa, ej. "Por Cañas Gordas"), se usa como punto de paso obligatorio
-    // para que la linea calculada pase por ahi, no por donde el motor de
-    // rutas cree que es mas rapido -- resuelve el caso real de dos caminos
-    // validos al mismo destino.
+    // del municipio, y acotado geograficamente a ese municipio (ver
+    // geocodeBounded en geocoding.ts -- evita que un nombre ambiguo como "El
+    // cai" resuelva a una ciudad lejana con el mismo nombre). Si ademas
+    // escribio "route_via" (una via distinta a la directa, ej. "Por Cañas
+    // Gordas"), se usa como punto de paso obligatorio para que la linea
+    // calculada pase por ahi, no por donde el motor de rutas cree que es mas
+    // rapido -- resuelve el caso real de dos caminos validos al mismo
+    // destino.
     try {
       payload.route_geometry = await withTimeout(
         computeRouteGeometryForMunicipalities(
-          `${payload.pickup_point}, ${payload.origin}`,
-          `${payload.dropoff_point}, ${payload.destination}`,
+          payload.pickup_point ?? '',
+          payload.origin,
+          payload.dropoff_point ?? '',
+          payload.destination,
           payload.route_via
         ),
-        8000
+        15000
       )
     } catch {
       payload.route_geometry = null

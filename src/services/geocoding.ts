@@ -94,11 +94,107 @@ export async function getRouteGeometry(points: [number, number][]): Promise<GeoJ
 }
 
 /**
- * Atajo: ubica origen y destino por texto (idealmente "punto específico,
- * municipio", ej. "Parque Principal, Puerto Tejada" -- no solo el
- * municipio, que solo ubica el centro del pueblo) y calcula la línea de
- * ruta entre ambos. Devuelve null si cualquier paso falla -- nunca debe
- * bloquear la publicación de una ruta, es puramente aditivo.
+ * Ubica un punto específico (ej. "El cai", un paradero informal) dentro de
+ * un municipio ya conocido (`center`, su centro geocodificado aparte) --
+ * restringe la búsqueda a una caja de ~15km alrededor de ese centro
+ * (`viewbox` + `bounded=1`) para que el buscador no pueda "escaparse" a un
+ * lugar con el mismo nombre en otra ciudad lejana.
+ *
+ * Bug real encontrado en producción: "El cai, Puerto Tejada, Colombia" (un
+ * paradero local) resolvía a "El Caimo, Armenia, Quindío" -- a 150km de
+ * distancia -- porque sin acotar, el nombre del municipio es solo una pista
+ * de texto más, no una restricción real; el resultado con más "importancia"
+ * en todo el país ganaba. Confirmado en vivo contra la API real antes de
+ * este fix.
+ *
+ * Si el texto específico no se encuentra dentro de la caja, se usa el
+ * centro del municipio como resultado -- menos preciso, pero nunca
+ * equivocado a otra ciudad.
+ *
+ * La caja de ~15km no es la frontera real del municipio -- puede alcanzar a
+ * tocar un municipio vecino en el borde (confirmado en vivo: para "El cai",
+ * un nombre que no existe tal cual en el mapa, cayó en "Candelaria", vecino
+ * de Puerto Tejada). Por eso el resultado se verifica con geocodificación
+ * inversa antes de aceptarlo (ver isWithinMunicipality) -- si el punto no
+ * cae administrativamente en el municipio esperado, se descarta y se usa el
+ * centro, igual que si no se hubiera encontrado nada.
+ */
+async function geocodeBounded(
+  pointText: string,
+  municipalityName: string,
+  center: [number, number]
+): Promise<[number, number] | null> {
+  const [lng, lat] = center
+  const delta = 0.15 // ~15km -- cubre el municipio y sus veredas/corregimientos cercanos
+  const viewbox = `${lng - delta},${lat + delta},${lng + delta},${lat - delta}`
+  try {
+    const res = await fetch(
+      `${LOCATIONIQ_SEARCH_URL}?key=${LOCATIONIQ_TOKEN}&format=json&q=${encodeURIComponent(
+        `${pointText}, ${municipalityName}, Colombia`
+      )}&countrycodes=co&viewbox=${viewbox}&bounded=1&limit=1`
+    )
+    if (!res.ok) {
+      if (__DEV__) console.warn('geocodeBounded: respuesta no-ok', pointText, res.status, await res.text().catch(() => ''))
+      return null
+    }
+    const data = await res.json()
+    const first = Array.isArray(data) ? data[0] : null
+    if (!first) {
+      if (__DEV__) console.warn('geocodeBounded: sin resultados dentro del municipio', pointText, municipalityName)
+      return null
+    }
+    const resLng = parseFloat(first.lon)
+    const resLat = parseFloat(first.lat)
+    if (isNaN(resLng) || isNaN(resLat)) return null
+
+    await sleep(600)
+    const confirmed = await isWithinMunicipality([resLng, resLat], municipalityName)
+    if (!confirmed) {
+      if (__DEV__) console.warn('geocodeBounded: resultado cae en otro municipio, se descarta', pointText, municipalityName)
+      return null
+    }
+    return [resLng, resLat]
+  } catch (e) {
+    if (__DEV__) console.warn('geocodeBounded falló:', pointText, e)
+    return null
+  }
+}
+
+const normalizeText = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+
+/**
+ * Confirma, con geocodificación inversa, que un punto cae administrativamente
+ * dentro del municipio esperado (no solo "cerca" en línea recta). Si la
+ * verificación misma falla (sin señal, 429), no descarta el punto por eso --
+ * es mejor un resultado sin verificar que ninguno.
+ */
+async function isWithinMunicipality(point: [number, number], municipalityName: string): Promise<boolean> {
+  const [lng, lat] = point
+  try {
+    const res = await fetch(`${LOCATIONIQ_REVERSE_URL}?key=${LOCATIONIQ_TOKEN}&format=json&lat=${lat}&lon=${lng}`)
+    if (!res.ok) return true
+    const data = await res.json()
+    const addr = data?.address || {}
+    const expected = normalizeText(municipalityName)
+    const candidates = [addr.city, addr.town, addr.village, addr.municipality, addr.county]
+      .filter(Boolean)
+      .map((c: string) => normalizeText(c))
+    return candidates.some((c) => c.includes(expected) || expected.includes(c))
+  } catch {
+    return true
+  }
+}
+
+/**
+ * Atajo: ubica punto de salida y de llegada (ej. "El cai" dentro de
+ * "Puerto Tejada") y calcula la línea de ruta entre ambos. Devuelve null si
+ * cualquier paso falla -- nunca debe bloquear la publicación de una ruta,
+ * es puramente aditivo.
  *
  * `viaText` es el texto libre de "Por dónde va" (route_via) que el
  * conductor ya escribe HOY cuando toma una vía distinta a la directa (su
@@ -112,22 +208,30 @@ export async function getRouteGeometry(points: [number, number][]): Promise<GeoJ
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export async function computeRouteGeometryForMunicipalities(
+  pickupPoint: string,
   originName: string,
+  dropoffPoint: string,
   destinationName: string,
   viaText?: string
 ): Promise<GeoJSON.LineString | null> {
   // El plan gratuito de LocationIQ permite max. 2 peticiones/segundo -- van
   // una por una con una pausa chica entre cada una, nunca en paralelo
   // (confirmado en vivo: mandarlas juntas disparó un 429 "Rate Limited").
-  const originPoint = await geocodeMunicipality(originName)
+  const originCenter = await geocodeMunicipality(originName)
+  if (!originCenter) return null
   await sleep(600)
-  const destPoint = await geocodeMunicipality(destinationName)
-  if (!originPoint || !destPoint) return null
+  const originPoint = (await geocodeBounded(pickupPoint, originName, originCenter)) ?? originCenter
+
+  await sleep(600)
+  const destCenter = await geocodeMunicipality(destinationName)
+  if (!destCenter) return null
+  await sleep(600)
+  const destPoint = (await geocodeBounded(dropoffPoint, destinationName, destCenter)) ?? destCenter
 
   let viaPoint: [number, number] | null = null
   if (viaText && viaText.trim()) {
     await sleep(600)
-    viaPoint = await geocodeMunicipality(`${viaText.trim()}, ${originName}`)
+    viaPoint = await geocodeBounded(viaText.trim(), originName, originCenter)
   }
 
   await sleep(600)
