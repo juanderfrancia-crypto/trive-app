@@ -1,8 +1,8 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { View, TouchableOpacity, StyleSheet, ScrollView, TextInput, ActivityIndicator, Modal } from 'react-native'
 import { Text } from '../components/AppText'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useNavigation, useFocusEffect } from '@react-navigation/native'
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native'
 import Icon from '../components/Icon'
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY, SHADOWS } from '../theme/theme'
 import Illustration from '../components/illustrations/Illustration'
@@ -24,6 +24,8 @@ import {
   toLocalISO,
 } from './driver/PublishRouteFlow'
 import { calculateRouteFee, ROUTE_FEE_MIN } from '../utils/platformFees'
+import { computeRouteGeometryForMunicipalities } from '../services/geocoding'
+import { withTimeout } from '../utils/withTimeout'
 
 const TYPE_ICON: Record<VehicleTypeId, 'Car' | 'Bus'> = {
   auto: 'Car',
@@ -51,6 +53,10 @@ interface RouteTemplate {
   pickup_point: string | null
   route_via: string | null
   dropoff_point: string | null
+  pickup_lat: number | null
+  pickup_lng: number | null
+  dropoff_lat: number | null
+  dropoff_lng: number | null
   last_duration_minutes: number | null
   created_at: string
 }
@@ -58,6 +64,7 @@ interface RouteTemplate {
 export default function RecurringRoutesScreen() {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<any>()
+  const route = useRoute<any>()
   const user = useAppStore((s) => s.user)
   const setBalance = useAppStore((s) => s.setBalance)
   const { createRoute } = useRoutes()
@@ -78,7 +85,11 @@ export default function RecurringRoutesScreen() {
   const [fVehicle, setFVehicle] = useState<VehicleTypeId>('auto')
   const [fVia, setFVia] = useState('')
   const [fPickup, setFPickup] = useState('')
+  const [fPickupLat, setFPickupLat] = useState<number | null>(null)
+  const [fPickupLng, setFPickupLng] = useState<number | null>(null)
   const [fDropoff, setFDropoff] = useState('')
+  const [fDropoffLat, setFDropoffLat] = useState<number | null>(null)
+  const [fDropoffLng, setFDropoffLng] = useState<number | null>(null)
 
   // ── Modal publicar desde plantilla ─────────────────────────────────────────
   const [publishTarget, setPublishTarget] = useState<RouteTemplate | null>(null)
@@ -118,7 +129,11 @@ export default function RecurringRoutesScreen() {
         .select('*')
         .eq('driver_id', user.id)
         .order('created_at', { ascending: false })
-      if (!error && data) setTemplates(data)
+      // `as unknown as` -- los tipos generados de Supabase aún no conocen las
+      // columnas pickup_lat/pickup_lng/dropoff_lat/dropoff_lng (migración
+      // 20261202120000, pendiente de aplicar/regenerar tipos); en tiempo de
+      // ejecución la fila real sí las trae.
+      if (!error && data) setTemplates(data as unknown as RouteTemplate[])
     } catch {}
     setTmplLoading(false)
   }, [user?.id])
@@ -128,7 +143,8 @@ export default function RecurringRoutesScreen() {
   const resetForm = () => {
     setFName(''); setFOrigin(''); setFDest(''); setFPrice('')
     setFSeats(''); setFVehicle('auto'); setFVia('')
-    setFPickup(''); setFDropoff('')
+    setFPickup(''); setFPickupLat(null); setFPickupLng(null)
+    setFDropoff(''); setFDropoffLat(null); setFDropoffLng(null)
     setEditTarget(null)
   }
 
@@ -141,9 +157,43 @@ export default function RecurringRoutesScreen() {
     setFVehicle(tpl.vehicle_type as VehicleTypeId)
     setFVia(tpl.route_via ?? '')
     setFPickup(tpl.pickup_point ?? '')
+    setFPickupLat(tpl.pickup_lat ?? null)
+    setFPickupLng(tpl.pickup_lng ?? null)
     setFDropoff(tpl.dropoff_point ?? '')
+    setFDropoffLat(tpl.dropoff_lat ?? null)
+    setFDropoffLng(tpl.dropoff_lng ?? null)
     setEditTarget(tpl)
     setShowCreate(true)
+  }
+
+  // Resultado del selector de mapa (LocationPickerScreen) -- mismo patrón que
+  // PublishRouteFlow.tsx: solo agrega las coordenadas, respeta el texto si ya
+  // existía (el conductor reconoce su propio nombre, no una dirección formal).
+  useEffect(() => {
+    const picked = route.params?.pickedPickupPoint
+    if (!picked) return
+    const lat = route.params?.pickedPickupLat
+    const lng = route.params?.pickedPickupLng
+    if (route.params?.returnField === 'dropoff') {
+      setFDropoff((prev) => (prev.trim() ? prev : picked))
+      setFDropoffLat(lat ?? null)
+      setFDropoffLng(lng ?? null)
+    } else {
+      setFPickup((prev) => (prev.trim() ? prev : picked))
+      setFPickupLat(lat ?? null)
+      setFPickupLng(lng ?? null)
+    }
+    navigation.setParams({ pickedPickupPoint: undefined, pickedPickupLat: undefined, pickedPickupLng: undefined, returnField: undefined })
+  }, [route.params?.pickedPickupPoint])
+
+  const openLocationPicker = (field: 'pickup' | 'dropoff') => {
+    const initialCenter: [number, number] | undefined =
+      field === 'pickup' && fPickupLat != null && fPickupLng != null
+        ? [fPickupLng, fPickupLat]
+        : field === 'dropoff' && fDropoffLat != null && fDropoffLng != null
+          ? [fDropoffLng, fDropoffLat]
+          : undefined
+    navigation.navigate('LocationPicker', { returnTo: 'RecurringRoutes', returnField: field, initialCenter })
   }
 
   const handleSaveTemplate = async () => {
@@ -172,22 +222,28 @@ export default function RecurringRoutesScreen() {
       total_seats: seats,
       vehicle_type: fVehicle,
       pickup_point: fPickup.trim(),
+      pickup_lat: fPickupLat,
+      pickup_lng: fPickupLng,
       dropoff_point: fDropoff.trim(),
+      dropoff_lat: fDropoffLat,
+      dropoff_lng: fDropoffLng,
       route_via: fVia.trim() || null,
     }
 
+    // `as any` -- mismo motivo que en loadTemplates: tipos generados aún no
+    // conocen las columnas de coordenadas nuevas (migración 20261202120000).
     try {
       if (editTarget) {
         const { error } = await supabase
           .from('route_templates')
-          .update(payload)
+          .update(payload as any)
           .eq('id', editTarget.id)
           .eq('driver_id', user.id)
         if (error) throw error
       } else {
         const { error } = await supabase
           .from('route_templates')
-          .insert({ ...payload, driver_id: user.id })
+          .insert({ ...payload, driver_id: user.id } as any)
         if (error) throw error
       }
       await loadTemplates()
@@ -233,6 +289,39 @@ export default function RecurringRoutesScreen() {
       const depDt = new Date(Date.now() + delay * 60000)
       const arrDt = new Date(depDt.getTime() + duration * 60000)
 
+      // Línea de ruta: igual que en PublishRouteFlow.tsx, nunca debe bloquear
+      // ni retrasar mucho la publicación. Si la plantilla ya tiene
+      // coordenadas exactas (se eligieron en el mapa al crearla), se
+      // reutilizan directamente -- cero geocodificación de texto, cero
+      // espera, publicar desde una ruta frecuente queda igual de preciso
+      // que la primera vez, sin tener que volver a buscar nada en el mapa.
+      const exactPickup: [number, number] | null =
+        publishTarget.pickup_lat != null && publishTarget.pickup_lng != null
+          ? [publishTarget.pickup_lng, publishTarget.pickup_lat]
+          : null
+      const exactDropoff: [number, number] | null =
+        publishTarget.dropoff_lat != null && publishTarget.dropoff_lng != null
+          ? [publishTarget.dropoff_lng, publishTarget.dropoff_lat]
+          : null
+
+      let routeGeometry: any = null
+      try {
+        routeGeometry = await withTimeout(
+          computeRouteGeometryForMunicipalities(
+            publishTarget.pickup_point ?? '',
+            publishTarget.origin,
+            publishTarget.dropoff_point ?? '',
+            publishTarget.destination,
+            pubVia.trim() || undefined,
+            exactPickup,
+            exactDropoff
+          ),
+          15000
+        )
+      } catch {
+        routeGeometry = null
+      }
+
       const newRoute = await createRoute({
         origin: publishTarget.origin,
         destination: publishTarget.destination,
@@ -246,6 +335,11 @@ export default function RecurringRoutesScreen() {
         pickup_point: publishTarget.pickup_point ?? undefined,
         pickup_point_custom: !!publishTarget.pickup_point,
         dropoff_point: publishTarget.dropoff_point ?? undefined,
+        route_geometry: routeGeometry,
+        pickup_lat: publishTarget.pickup_lat ?? undefined,
+        pickup_lng: publishTarget.pickup_lng ?? undefined,
+        dropoff_lat: publishTarget.dropoff_lat ?? undefined,
+        dropoff_lng: publishTarget.dropoff_lng ?? undefined,
       })
 
       const { data: prof } = await supabase
@@ -406,8 +500,26 @@ export default function RecurringRoutesScreen() {
               <FormField label="Nombre (opcional)" placeholder='Ej: "Armenia → Cali mañana"' value={fName} onChangeText={setFName} />
               <FormField label="Origen *" placeholder="Ej: Armenia" value={fOrigin} onChangeText={setFOrigin} />
               <FormField label="Destino *" placeholder="Ej: Cali" value={fDest} onChangeText={setFDest} />
-              <FormField label="Punto de salida *" placeholder="Ej: Parque principal de Armenia" value={fPickup} onChangeText={setFPickup} />
-              <FormField label="Punto de llegada *" placeholder="Ej: Terminal de Cali" value={fDropoff} onChangeText={setFDropoff} />
+              <FormField
+                label="Punto de salida *"
+                placeholder="Ej: Parque principal de Armenia"
+                value={fPickup}
+                onChangeText={(t) => { setFPickup(t); setFPickupLat(null); setFPickupLng(null) }}
+              />
+              <TouchableOpacity style={styles.mapPickerLink} onPress={() => openLocationPicker('pickup')} activeOpacity={0.7}>
+                <Icon name="MapPin" size={13} color={COLORS.primary} />
+                <Text style={styles.mapPickerLinkText}>Elegir en el mapa</Text>
+              </TouchableOpacity>
+              <FormField
+                label="Punto de llegada *"
+                placeholder="Ej: Terminal de Cali"
+                value={fDropoff}
+                onChangeText={(t) => { setFDropoff(t); setFDropoffLat(null); setFDropoffLng(null) }}
+              />
+              <TouchableOpacity style={styles.mapPickerLink} onPress={() => openLocationPicker('dropoff')} activeOpacity={0.7}>
+                <Icon name="MapPin" size={13} color={COLORS.primary} />
+                <Text style={styles.mapPickerLinkText}>Elegir en el mapa</Text>
+              </TouchableOpacity>
               <FormField label="Vía / parada (opcional)" placeholder="Ej: La Paila" value={fVia} onChangeText={setFVia} />
               <FormField label="Precio por cupo *" placeholder="Ej: 25000" value={fPrice} onChangeText={setFPrice} keyboardType="numeric" />
               <FormField label="Cupos *" placeholder="Ej: 4" value={fSeats} onChangeText={setFSeats} keyboardType="numeric" />
@@ -628,6 +740,8 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.bodyMedium, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.textPrimary,
     padding: 0, marginTop: SPACING.xs,
   },
+  mapPickerLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs, alignSelf: 'flex-start' },
+  mapPickerLinkText: { ...TYPOGRAPHY.caption, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.primary },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
   chipCell: { width: '23%', alignItems: 'center' },
