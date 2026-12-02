@@ -14,7 +14,6 @@ import { useAppStore } from '../store/useAppStore'
 import { MunicipalityPickerModal } from '../components/MunicipalityPickerModal'
 import { Municipality } from '../data/colombiaMunicipalities'
 import { supabase } from '../services/supabase'
-import { VehicleVector } from '../components/illustrations/VehicleVector'
 import { useFavoriteRoutes } from '../hooks/useFavoriteRoutes'
 import { showSuccess } from '../utils/showError'
 import { sortByRelevance } from '../utils/rideRelevance'
@@ -94,6 +93,7 @@ const RideCard = React.memo(function RideCard({ ride, passengers, isSearch, sele
       style={[styles.ticketShadowWrap, isFull && styles.ticketDimmed]}
     >
       <View style={[styles.ticket, selected && styles.ticketSelected]}>
+      <View style={styles.accentBar} />
       <View style={styles.ticketTop}>
         <View style={styles.ticketHead}>
           <View style={styles.timeGroup}>
@@ -116,58 +116,42 @@ const RideCard = React.memo(function RideCard({ ride, passengers, isSearch, sele
             <Icon name="Heart" size={18} color={favorite ? COLORS.error : COLORS.textTertiary} />
           </TouchableOpacity>
         </View>
-        <View style={styles.ticketBody}>
-          <View style={styles.ticketInfo}>
-            <Text style={styles.routeText} numberOfLines={1}>{ride.origin} → {ride.destination}</Text>
-            {!!(ride.pickup_point || ride.dropoff_point) && (
-              <Text style={styles.routeDetail} numberOfLines={1}>
-                {ride.pickup_point ?? ride.origin} → {ride.dropoff_point ?? ride.destination}
-              </Text>
-            )}
-            {!!ride.route_via && (
-              <Text style={styles.routeDetail} numberOfLines={1}>
-                <Text style={styles.routeViaPrefix}>Voy por </Text>
-                <Text style={styles.routeViaName}>{ride.route_via}</Text>
-              </Text>
-            )}
-            <View style={styles.driverRow}>
-              <Text style={styles.driverName} numberOfLines={1}>{ride.driver_name}</Text>
-              <Icon name="Star" size={12} color={COLORS.warning} />
-              <Text style={styles.ratingText}>{ride.driver_rating ? Number(ride.driver_rating).toFixed(1) : 'Nuevo'}</Text>
-            </View>
-            {!!(ride.vehicle_make || ride.vehicle_plate || ride.vehicle_color) && (
-              <View style={styles.vehicleTagsRow}>
-                {!!ride.vehicle_make && (
-                  <View style={styles.platePill}>
-                    <Text style={styles.plateText}>{ride.vehicle_make}</Text>
-                  </View>
-                )}
-                {!!ride.vehicle_plate && (
-                  <View style={styles.platePill}>
-                    <Text style={styles.plateText}>{ride.vehicle_plate}</Text>
-                  </View>
-                )}
-                {!!ride.vehicle_color && (
-                  <View style={styles.platePill}>
-                    <Text style={styles.plateText}>{ride.vehicle_color}</Text>
-                  </View>
-                )}
-              </View>
-            )}
+
+        {/* Ruta + precio: el precio sube a la cabecera, al mismo nivel que la
+            ruta -- es la decisión de más peso para elegir entre varias
+            tarjetas, no debe quedar hasta abajo (ver project_plan_mejoras_experiencia_dic2026). */}
+        <View style={styles.heroRow}>
+          <Text style={styles.routeText} numberOfLines={2}>{ride.origin} → {ride.destination}</Text>
+          <View style={styles.priceCol}>
+            <Text style={styles.price}>{formatCOP(ride.price_per_seat)}</Text>
+            <Text style={styles.priceLabel}>por cupo</Text>
           </View>
-          <VehicleVector type={ride.vehicle_type} width={84} height={56} />
+        </View>
+
+        <View style={styles.ticketInfo}>
+          {!!(ride.pickup_point || ride.dropoff_point) && (
+            <Text style={styles.routeDetail} numberOfLines={1}>
+              {ride.pickup_point ?? ride.origin} → {ride.dropoff_point ?? ride.destination}
+            </Text>
+          )}
+          {!!ride.route_via && (
+            <Text style={styles.routeDetail} numberOfLines={1}>
+              <Text style={styles.routeViaPrefix}>Voy por </Text>
+              <Text style={styles.routeViaName}>{ride.route_via}</Text>
+            </Text>
+          )}
+          <View style={styles.driverRow}>
+            <Text style={styles.driverName} numberOfLines={1}>{ride.driver_name}</Text>
+            <Icon name="Star" size={12} color={COLORS.warning} />
+            <Text style={styles.ratingText}>{ride.driver_rating ? Number(ride.driver_rating).toFixed(1) : 'Nuevo'}</Text>
+          </View>
         </View>
       </View>
 
-      <View style={styles.perforation}>
-        <View style={[styles.notch, styles.notchLeft]} />
-        <View style={styles.perfLine} />
-        <View style={[styles.notch, styles.notchRight]} />
-      </View>
+      <View style={styles.divider} />
 
       <View style={styles.ticketBottom}>
         <View style={styles.seatsCol}>
-          <Text style={styles.label}>CUPOS</Text>
           <View style={styles.seatRow}>
             {Array.from({ length: Math.min(total, 10) }).map((_, index) => (
               <View key={index} style={[styles.seatBox, index < taken ? styles.seatTaken : styles.seatFree]} />
@@ -175,10 +159,11 @@ const RideCard = React.memo(function RideCard({ ride, passengers, isSearch, sele
           </View>
           <Text style={[styles.status, { color: status.color }]} numberOfLines={2}>{status.text}</Text>
         </View>
-        <View style={styles.priceCol}>
-          <Text style={styles.label}>POR CUPO</Text>
-          <Text style={styles.price}>{formatCOP(ride.price_per_seat)}</Text>
-        </View>
+        {!!(ride.vehicle_make || ride.vehicle_plate || ride.vehicle_color) && (
+          <Text style={styles.vehicleCaption} numberOfLines={1}>
+            {[ride.vehicle_make, ride.vehicle_color, ride.vehicle_plate].filter(Boolean).join(' · ')}
+          </Text>
+        )}
       </View>
       </View>
     </TouchableOpacity>
@@ -408,73 +393,73 @@ const styles = StyleSheet.create({
   },
   ticketSelected: { borderColor: COLORS.primary, borderWidth: 2 },
   ticketDimmed: { opacity: 0.55 },
-  ticketTop: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, gap: SPACING.xs },
+  // Firma visual de Trive, repetida en toda tarjeta de viaje (ver
+  // project_plan_mejoras_experiencia_dic2026): una sola barra azul, discreta,
+  // en vez de teñir todo de color -- se sostiene bien aunque haya 30-50
+  // tarjetas seguidas en la lista.
+  accentBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: COLORS.primary },
+  ticketTop: { paddingHorizontal: SPACING.lg, paddingVertical: SPACING.md, paddingLeft: SPACING.lg + 4, gap: SPACING.xs },
   ticketHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   timeGroup: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
   timePill: {
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primaryTint,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.surfaceAlt,
   },
-  timeText: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
+  timeText: { fontSize: 12, fontWeight: '600', color: COLORS.textSecondary },
   tomorrowPill: {
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
-    borderRadius: RADIUS.full,
+    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.warningLight,
   },
   tomorrowText: { fontSize: TYPOGRAPHY.size.xs, fontWeight: TYPOGRAPHY.weight.extrabold, color: COLORS.warningDark },
   favBtn: { width: 34, height: 34, borderRadius: RADIUS.md, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.surfaceAlt },
-  ticketBody: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  ticketInfo: { flex: 1, gap: 4 },
-  routeText: { fontSize: 15, fontWeight: '800', color: COLORS.textPrimary },
+  // Cabecera: la ruta y el precio quedan al mismo nivel, pero el precio pesa
+  // casi el doble -- es la decisión de más peso para elegir entre varias
+  // tarjetas, ya no se pierde hasta abajo.
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: SPACING.sm, marginTop: 2 },
+  ticketInfo: { gap: 4 },
+  routeText: { flex: 1, fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, lineHeight: 20 },
   routeDetail: { ...TYPOGRAPHY.caption, color: COLORS.textSecondary, marginTop: 2 },
   routeViaPrefix: { fontWeight: '700', color: COLORS.textSecondary },
-  routeViaName: { fontWeight: '700', color: COLORS.danger },
+  // Antes vinotinto (color de error/alerta en toda la app) -- se quita: esto
+  // no es una alerta, es solo información de la ruta. El vinotinto queda
+  // reservado para cuando sí hay urgencia real (último cupo).
+  routeViaName: { fontWeight: '700', color: COLORS.textPrimary },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   driverName: { fontSize: 13, color: COLORS.textSecondary, flexShrink: 1 },
   ratingText: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary },
-  vehicleTagsRow: { flexDirection: 'row', gap: 6, marginTop: 2 },
-  platePill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.primaryTint,
-  },
-  plateText: { fontSize: 12, fontWeight: '800', color: COLORS.primary, letterSpacing: 0.4 },
-  perforation: { height: 18, justifyContent: 'center', marginHorizontal: -1 },
-  perfLine: { marginHorizontal: SPACING.lg, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: COLORS.border },
-  notch: { position: 'absolute', width: 18, height: 18, borderRadius: 9, backgroundColor: COLORS.background, top: 0 },
-  notchLeft: { left: -9 },
-  notchRight: { right: -9 },
+  divider: { height: 1, backgroundColor: COLORS.border, marginHorizontal: SPACING.lg },
   ticketBottom: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.xs,
-    paddingBottom: SPACING.sm,
+    paddingLeft: SPACING.lg + 4,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.md,
     gap: SPACING.md,
   },
-  seatsCol: { flex: 1, gap: 3 },
-  label: { fontSize: 10, fontWeight: '700', color: COLORS.textSecondary, letterSpacing: 0.6 },
+  seatsCol: { flex: 1, gap: 4 },
   seatRow: { flexDirection: 'row', gap: 3 },
-  seatBox: { width: 13, height: 13, borderRadius: 3 },
+  seatBox: { width: 9, height: 9, borderRadius: 3 },
   seatFree: { backgroundColor: COLORS.primary },
   seatTaken: { backgroundColor: COLORS.border },
-  status: { fontSize: 11, fontWeight: '700' },
-  priceCol: { alignItems: 'flex-end' },
+  status: { fontSize: 12, fontWeight: '600' },
+  // Vehículo: antes 3 chips + una ilustración de carro -- bajan a una sola
+  // línea discreta (importa cuando ya vas a montarte, no para decidir entre
+  // varias tarjetas de un vistazo).
+  vehicleCaption: { fontSize: 11, color: COLORS.textTertiary, flexShrink: 1, textAlign: 'right' },
+  priceCol: { alignItems: 'flex-end', flexShrink: 0 },
   price: {
-    fontSize: 19,
+    fontSize: 24,
     fontWeight: '800',
-    color: COLORS.textPrimary,
-    lineHeight: 22,
-    textShadowColor: COLORS.shadowBlue,
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 6,
+    color: COLORS.primary,
+    lineHeight: 26,
   },
+  priceLabel: { fontSize: 11, fontWeight: '500', color: COLORS.textTertiary, marginTop: 2 },
   safe: { flex: 1, backgroundColor: COLORS.background },
 
   header: {

@@ -76,39 +76,32 @@ export function SkeletonRideCard() {
           <Animated.View style={[sk.timePillSk, { opacity }]} />
           <Animated.View style={[sk.favBtnSk, { opacity }]} />
         </View>
-        <View style={sk.ticketBodySk}>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Animated.View style={[sk.barGray, { width: '80%', height: 15, opacity }]} />
-            <Animated.View style={[sk.barGray, { width: '60%', height: 11, opacity }]} />
-            <View style={sk.ticketDriverRowSk}>
-              <Animated.View style={[sk.barGray, { width: 70, height: 11, opacity }]} />
-              <Animated.View style={[sk.barGray, { width: 30, height: 11, opacity }]} />
-            </View>
-            <View style={sk.ticketDriverRowSk}>
-              <Animated.View style={[sk.platePillSk, { opacity }]} />
-              <Animated.View style={[sk.platePillSk, { opacity }]} />
-              <Animated.View style={[sk.platePillSk, { opacity }]} />
-            </View>
+        <View style={sk.ticketHeroSk}>
+          <Animated.View style={[sk.barGray, { width: '62%', height: 18, opacity }]} />
+          <View style={{ alignItems: 'flex-end', gap: 4 }}>
+            <Animated.View style={[sk.barGray, { width: 64, height: 20, opacity }]} />
+            <Animated.View style={[sk.barGray, { width: 40, height: 9, opacity }]} />
           </View>
-          <Animated.View style={[sk.vehicleBoxSk, { opacity }]} />
+        </View>
+        <Animated.View style={[sk.barGray, { width: '70%', height: 11, opacity }]} />
+        <View style={sk.ticketDriverRowSk}>
+          <Animated.View style={[sk.barGray, { width: 70, height: 11, opacity }]} />
+          <Animated.View style={[sk.barGray, { width: 30, height: 11, opacity }]} />
         </View>
       </View>
 
-      <View style={sk.perforationSk} />
+      <View style={sk.dividerSk} />
 
       <View style={sk.ticketBottomSk}>
         <View style={{ flex: 1, gap: 6 }}>
-          <Animated.View style={[sk.barGray, { width: 48, height: 10, opacity }]} />
           <View style={sk.seatRowSk}>
             {Array.from({ length: 5 }).map((_, i) => (
               <Animated.View key={i} style={[sk.seatBoxSk, { opacity }]} />
             ))}
           </View>
+          <Animated.View style={[sk.barGray, { width: 90, height: 10, opacity }]} />
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 6 }}>
-          <Animated.View style={[sk.barGray, { width: 56, height: 10, opacity }]} />
-          <Animated.View style={[sk.barGray, { width: 68, height: 18, opacity }]} />
-        </View>
+        <Animated.View style={[sk.barGray, { width: 70, height: 10, opacity }]} />
       </View>
       </View>
     </View>
@@ -237,28 +230,20 @@ const sk = StyleSheet.create({
   },
   ticketTopSk: { padding: SPACING.lg, gap: SPACING.sm },
   ticketHeadSk: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  timePillSk: { width: 70, height: 26, borderRadius: RADIUS.full, backgroundColor: GRAY },
+  timePillSk: { width: 60, height: 24, borderRadius: RADIUS.sm, backgroundColor: GRAY },
   favBtnSk: { width: 34, height: 34, borderRadius: RADIUS.md, backgroundColor: GRAY },
-  ticketBodySk: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  ticketHeroSk: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: SPACING.sm },
   ticketDriverRowSk: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  platePillSk: { width: 44, height: 16, borderRadius: RADIUS.sm, backgroundColor: GRAY },
-  vehicleBoxSk: { width: 84, height: 54, borderRadius: RADIUS.sm, backgroundColor: GRAY, flexShrink: 0 },
-  perforationSk: {
-    height: 1.5,
-    borderTopWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: COLORS.border,
-    marginHorizontal: SPACING.lg,
-  },
+  dividerSk: { height: 1, backgroundColor: COLORS.border, marginHorizontal: SPACING.lg },
   ticketBottomSk: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.sm,
-    paddingBottom: SPACING.sm,
+    paddingBottom: SPACING.md,
     gap: SPACING.md,
   },
   seatRowSk: { flexDirection: 'row', gap: 3 },
-  seatBoxSk: { width: 13, height: 13, borderRadius: 3, backgroundColor: GRAY },
+  seatBoxSk: { width: 9, height: 9, borderRadius: 3, backgroundColor: GRAY },
 })
