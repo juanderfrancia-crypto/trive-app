@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Map, Camera, GeoJSONSource, Layer, Marker, type LngLatBounds } from '@maplibre/maplibre-react-native'
 import Icon from './Icon'
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../theme/theme'
+import { pointAlongRoute } from '../utils/routeProgress'
 
 interface Props {
   geometry: GeoJSON.LineString
@@ -14,6 +15,11 @@ interface Props {
    * dirección formal de mapa. Sin esto, solo se ve un punto sin nombre. */
   originLabel?: string
   destinationLabel?: string
+  /** 0 a 1 = qué tan avanzado se ve el viaje sobre la línea (null/undefined =
+   * no se muestra). Es una ESTIMACIÓN calculada de la hora de salida/llegada
+   * declaradas, no la posición real -- ver tripProgressFraction en
+   * utils/routeProgress.ts y la etiqueta "Estimado" junto al ícono. */
+  progress?: number | null
 }
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
@@ -23,11 +29,13 @@ function RouteMapContent({
   interactive,
   originLabel,
   destinationLabel,
+  progress,
 }: {
   geometry: GeoJSON.LineString
   interactive: boolean
   originLabel?: string
   destinationLabel?: string
+  progress?: number | null
 }) {
   const coords = geometry.coordinates as [number, number][]
   const lngs = coords.map((c) => c[0])
@@ -35,6 +43,7 @@ function RouteMapContent({
   const bounds: LngLatBounds = [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)]
   const origin = coords[0]
   const destination = coords[coords.length - 1]
+  const progressPoint = progress != null ? pointAlongRoute(coords, progress) : null
 
   return (
     <Map
@@ -82,6 +91,14 @@ function RouteMapContent({
           )}
         </View>
       </Marker>
+
+      {progressPoint && (
+        <Marker lngLat={progressPoint.position} anchor="center">
+          <View style={styles.progressBadge}>
+            <Icon name="Navigation" size={14} color="#fff" style={{ transform: [{ rotate: `${progressPoint.bearing}deg` }] }} />
+          </View>
+        </Marker>
+      )}
     </Map>
   )
 }
@@ -92,7 +109,7 @@ function RouteMapContent({
 // competir con el gesto de scroll de la pantalla (mismo patrón que
 // MiniMapPreview) -- tocarlo abre una versión grande con zoom/arrastre
 // libres, igual al patrón que usa BlaBlaCar en el detalle de un viaje.
-export default function RouteLineMap({ geometry, height = 160, originLabel, destinationLabel }: Props) {
+export default function RouteLineMap({ geometry, height = 160, originLabel, destinationLabel, progress }: Props) {
   const insets = useSafeAreaInsets()
   const [expanded, setExpanded] = useState(false)
   const coords = geometry.coordinates as [number, number][]
@@ -105,7 +122,18 @@ export default function RouteLineMap({ geometry, height = 160, originLabel, dest
         activeOpacity={0.85}
         onPress={() => setExpanded(true)}
       >
-        <RouteMapContent geometry={geometry} interactive={false} originLabel={originLabel} destinationLabel={destinationLabel} />
+        <RouteMapContent
+          geometry={geometry}
+          interactive={false}
+          originLabel={originLabel}
+          destinationLabel={destinationLabel}
+          progress={progress}
+        />
+        {progress != null && (
+          <View style={styles.estimatedTag}>
+            <Text style={styles.estimatedTagText}>Estimado · en camino</Text>
+          </View>
+        )}
         <View style={styles.expandHint}>
           <Icon name="ExternalLink" size={13} color="#fff" />
         </View>
@@ -113,7 +141,13 @@ export default function RouteLineMap({ geometry, height = 160, originLabel, dest
 
       <Modal visible={expanded} animationType="slide" onRequestClose={() => setExpanded(false)}>
         <View style={styles.fullScreen}>
-          <RouteMapContent geometry={geometry} interactive originLabel={originLabel} destinationLabel={destinationLabel} />
+          <RouteMapContent
+            geometry={geometry}
+            interactive
+            originLabel={originLabel}
+            destinationLabel={destinationLabel}
+            progress={progress}
+          />
           <TouchableOpacity
             style={[styles.closeBtn, { top: insets.top + 10 }]}
             onPress={() => setExpanded(false)}
@@ -191,4 +225,32 @@ const styles = StyleSheet.create({
   // oscuros casi iguales como antes (primary vs. textPrimary).
   dotOrigin: { backgroundColor: COLORS.primary },
   dotDestination: { backgroundColor: COLORS.warning },
+  // Ícono del avance estimado (ver pointAlongRoute/tripProgressFraction en
+  // utils/routeProgress.ts) -- NUNCA se vende como ubicación real, por eso
+  // la etiqueta "Estimado" siempre lo acompaña.
+  progressBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: COLORS.primary,
+    borderWidth: 2,
+    borderColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F1A2E',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  estimatedTag: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    backgroundColor: 'rgba(15,26,46,0.65)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: RADIUS.sm,
+  },
+  estimatedTagText: { fontSize: 10, fontWeight: '700', color: '#fff' },
 })

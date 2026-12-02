@@ -234,9 +234,10 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
     if (draft.departureDay === 0 && dateAt(0, dep) < new Date(Date.now() - 15 * 60000)) {
       return 'La hora de salida ya pasó. Elige una hora de hoy en adelante o de mañana.'
     }
-    if (draft.arrivalTime.trim() && !parseHHMM(draft.arrivalTime)) {
-      return 'La llegada debe tener formato HH:MM, o déjala vacía.'
-    }
+    // Ahora obligatoria: sin esto no se puede estimar el avance "en vivo" del
+    // viaje en el mapa (ver tripProgressFraction en utils/routeProgress.ts).
+    if (!draft.arrivalTime.trim()) return 'Escribe la hora estimada de llegada.'
+    if (!parseHHMM(draft.arrivalTime)) return 'La llegada debe tener formato HH:MM.'
     if (!draft.vehicleType) return 'Elige el tipo de vehículo.'
     const price = Number(draft.price)
     if (!draft.price.trim() || !(price > 0)) return 'Escribe un precio por cupo válido.'
@@ -544,10 +545,10 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
         placeholder="02:30"
       />
       <TimeInput12h
-        label="Llegada (opcional)"
+        label="Llegada estimada"
         value={draft.arrivalTime}
         onChangeText={(t) => update('arrivalTime', t)}
-        placeholder="Sin definir"
+        placeholder="03:00"
       />
 
       <View style={styles.row}>

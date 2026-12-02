@@ -20,6 +20,7 @@ import { AppAlert } from '../components/AppAlert'
 import { formatCountdown } from '../hooks/useUpcomingTrip'
 import MiniMapPreview from '../components/MiniMapPreview'
 import RouteLineMap from '../components/RouteLineMap'
+import { tripProgressFraction } from '../utils/routeProgress'
 
 interface Passenger {
   booking_id: string
@@ -721,6 +722,7 @@ export default function DriverPanelScreen() {
                       height={180}
                       originLabel={route.pickup_point}
                       destinationLabel={route.dropoff_point}
+                      progress={tripProgressFraction(route.status, route.departure_time, route.arrival_time, new Date(now))}
                     />
                     {!!route.route_via && (
                       <View style={styles.routeViaRow}>
