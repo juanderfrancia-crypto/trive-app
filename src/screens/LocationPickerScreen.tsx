@@ -256,7 +256,7 @@ export default function LocationPickerScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, SPACING.xl) }]}>
           <View style={styles.dragHandle} />
 
           <View style={styles.addressRow}>
