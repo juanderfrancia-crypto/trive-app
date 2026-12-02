@@ -519,15 +519,6 @@ export default function SeatSelectionScreen() {
                     originLabel={route.pickup_point}
                     destinationLabel={route.dropoff_point}
                   />
-                  {!!route.route_via && (
-                    <View style={styles.routeViaRow}>
-                      <Icon name="Route" size={13} color={COLORS.primary} />
-                      <Text style={styles.routeViaText} numberOfLines={1}>
-                        <Text style={styles.routeViaPrefix}>Voy por </Text>
-                        <Text style={styles.routeViaName}>{route.route_via}</Text>
-                      </Text>
-                    </View>
-                  )}
                 </View>
               )}
 
@@ -542,6 +533,12 @@ export default function SeatSelectionScreen() {
                   <View>
                     <Text style={styles.stubPrice}>{formatCOP(route.price_per_seat)}</Text>
                     <Text style={styles.stubPriceLabel}>por cupo</Text>
+                    {!!route.route_via && (
+                      <Text style={styles.routeViaText} numberOfLines={1}>
+                        <Text style={styles.routeViaPrefix}>Voy por </Text>
+                        <Text style={styles.routeViaName}>{route.route_via}</Text>
+                      </Text>
+                    )}
                   </View>
                   <View style={styles.stubSeats}>
                     <View style={styles.seatDotsRow}>
@@ -687,13 +684,13 @@ const styles = StyleSheet.create({
     ...SHADOWS.card,
   },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.lg },
-  routeLineWrap: { marginTop: SPACING.md },
-  routeViaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs },
-  routeViaText: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, flexShrink: 1 },
-  routeViaPrefix: { fontWeight: '700', color: COLORS.textSecondary },
+  routeLineWrap: { marginTop: SPACING.lg, marginBottom: SPACING.md },
+  // Se movió debajo del precio, en el talón -- sutil y pequeño, pero legible.
+  routeViaText: { fontSize: 10, color: COLORS.textTertiary, marginTop: 4, flexShrink: 1 },
+  routeViaPrefix: { fontWeight: '700' },
   // Antes vinotinto (color de error/alerta) -- se quita, igual que en
   // "Viajes ahora": no es una alerta, es solo información de la ruta.
-  routeViaName: { fontWeight: '700', color: COLORS.textPrimary },
+  routeViaName: { fontWeight: '700', color: COLORS.textSecondary },
   // Las dos fotos (conductor + vehículo) van juntas en una sola fila, ver
   // nota en el JSX -- ya no hay un divisor ni una segunda fila para el carro.
   photosRow: { flexDirection: 'row', alignItems: 'center' },

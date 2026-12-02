@@ -186,6 +186,9 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#fff',
   },
+  // Azul (origen) y naranja (destino): la pareja de colores que de verdad se
+  // distingue de un vistazo (incluso para daltonismo), no dos azules
+  // oscuros casi iguales como antes (primary vs. textPrimary).
   dotOrigin: { backgroundColor: COLORS.primary },
-  dotDestination: { backgroundColor: COLORS.textPrimary },
+  dotDestination: { backgroundColor: COLORS.warning },
 })
