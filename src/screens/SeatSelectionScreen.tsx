@@ -454,7 +454,13 @@ export default function SeatSelectionScreen() {
                 con fallback a selectedRoute) en vez de selectedRoute directo: selectedRoute
                 puede venir de otras pantallas con forma incompleta (ej. available_rides no
                 trae vehicle_make ni las fotos; la notificación "Nueva ruta publicada" solo
-                manda id/origin/destination). */}
+                manda id/origin/destination).
+
+                Estilo de boleto/ticket (ver project_plan_mejoras_experiencia_dic2026):
+                aquí solo hay UNA tarjeta en pantalla, no 30-50 en una lista, así que
+                sí vale la pena el detalle distintivo que en "Viajes ahora" se quitó por
+                sobrecargar la vista repetida. El talón cierra con el precio y los cupos --
+                la decisión final antes de elegir asiento. */}
             <View style={styles.driverCard}>
               <View style={styles.driverRow}>
                 {route.driver_avatar_url ? (
@@ -511,27 +517,54 @@ export default function SeatSelectionScreen() {
                   <Text style={styles.vehiclePlate}>Placa {route.vehicle_plate}</Text>
                 </View>
               </View>
-            </View>
 
-            {route.route_geometry && (
-              <View style={styles.routeLineWrap}>
-                <RouteLineMap
-                  geometry={route.route_geometry}
-                  height={140}
-                  originLabel={route.pickup_point}
-                  destinationLabel={route.dropoff_point}
-                />
-                {!!route.route_via && (
-                  <View style={styles.routeViaRow}>
-                    <Icon name="Route" size={13} color={COLORS.primary} />
-                    <Text style={styles.routeViaText} numberOfLines={1}>
-                      <Text style={styles.routeViaPrefix}>Voy por </Text>
-                      <Text style={styles.routeViaName}>{route.route_via}</Text>
-                    </Text>
-                  </View>
-                )}
+              {route.route_geometry && (
+                <View style={styles.routeLineWrap}>
+                  <RouteLineMap
+                    geometry={route.route_geometry}
+                    height={140}
+                    originLabel={route.pickup_point}
+                    destinationLabel={route.dropoff_point}
+                  />
+                  {!!route.route_via && (
+                    <View style={styles.routeViaRow}>
+                      <Icon name="Route" size={13} color={COLORS.primary} />
+                      <Text style={styles.routeViaText} numberOfLines={1}>
+                        <Text style={styles.routeViaPrefix}>Voy por </Text>
+                        <Text style={styles.routeViaName}>{route.route_via}</Text>
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              )}
+
+              {/* Talón del boleto: precio y cupos, el cierre de la decisión. */}
+              <View style={styles.perforation}>
+                <View style={[styles.notch, styles.notchLeft]} />
+                <View style={styles.perfLine} />
+                <View style={[styles.notch, styles.notchRight]} />
               </View>
-            )}
+              <View style={styles.stubWrap}>
+                <View style={styles.stub}>
+                  <View>
+                    <Text style={styles.stubPrice}>{formatCOP(route.price_per_seat)}</Text>
+                    <Text style={styles.stubPriceLabel}>por cupo</Text>
+                  </View>
+                  <View style={styles.stubSeats}>
+                    <View style={styles.seatDotsRow}>
+                      {Array.from({ length: Math.min(route.total_seats ?? 0, 10) }).map((_, i) => {
+                        const takenCount = Math.max((route.total_seats ?? 0) - (route.available_seats ?? 0), 0)
+                        return (
+                          <View key={i} style={[styles.seatDot, i < takenCount ? styles.seatDotTaken : styles.seatDotFree]} />
+                        )
+                      })}
+                    </View>
+                    <Text style={styles.stubSeatsLabel}>{route.available_seats ?? 0} cupos libres</Text>
+                  </View>
+                </View>
+                <Text style={styles.stubBrand}>TRIVE</Text>
+              </View>
+            </View>
 
             <View style={styles.mapCard}>
               <View style={styles.mapTop}>
@@ -694,6 +727,30 @@ const styles = StyleSheet.create({
   },
   vehicleName: { ...TYPOGRAPHY.bodyMedium, color: COLORS.textPrimary, fontWeight: TYPOGRAPHY.weight.bold },
   vehiclePlate: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, marginTop: 2 },
+
+  // Talón del boleto (ver project_plan_mejoras_experiencia_dic2026): solo
+  // aquí, donde hay UNA sola tarjeta en pantalla, no en listas repetidas.
+  perforation: { height: 18, justifyContent: 'center', marginHorizontal: -1 },
+  perfLine: { marginHorizontal: SPACING.lg, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: COLORS.border },
+  notch: { position: 'absolute', width: 18, height: 18, borderRadius: 9, backgroundColor: COLORS.background, top: 0 },
+  notchLeft: { left: -9 },
+  notchRight: { right: -9 },
+  stubWrap: {
+    backgroundColor: COLORS.surfaceAlt,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.sm,
+  },
+  stub: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stubPrice: { fontSize: 24, fontWeight: '800', color: COLORS.primary, lineHeight: 26 },
+  stubPriceLabel: { ...TYPOGRAPHY.caption, color: COLORS.textSecondary, marginTop: 2 },
+  stubSeats: { alignItems: 'flex-end' },
+  seatDotsRow: { flexDirection: 'row', gap: 4, justifyContent: 'flex-end' },
+  seatDot: { width: 9, height: 9, borderRadius: 3 },
+  seatDotFree: { backgroundColor: COLORS.primary },
+  seatDotTaken: { backgroundColor: COLORS.border },
+  stubSeatsLabel: { ...TYPOGRAPHY.labelMedium, fontWeight: '600', color: COLORS.textPrimary, marginTop: 6 },
+  stubBrand: { fontSize: 11, fontWeight: '800', letterSpacing: 2, color: COLORS.primary, alignSelf: 'flex-end', marginTop: SPACING.sm },
 
   mapCard: {
     marginTop: 20,
