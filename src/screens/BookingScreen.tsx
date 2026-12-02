@@ -155,7 +155,7 @@ export default function BookingScreen() {
               <View style={styles.routeLineWrap}>
                 <RouteLineMap
                   geometry={selectedRoute.route_geometry}
-                  height={140}
+                  height={180}
                   originLabel={selectedRoute.pickup_point}
                   destinationLabel={selectedRoute.dropoff_point}
                 />

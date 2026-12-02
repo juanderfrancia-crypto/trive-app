@@ -718,7 +718,7 @@ export default function DriverPanelScreen() {
                   <View style={styles.routeLineWrap}>
                     <RouteLineMap
                       geometry={route.route_geometry}
-                      height={140}
+                      height={180}
                       originLabel={route.pickup_point}
                       destinationLabel={route.dropoff_point}
                     />
