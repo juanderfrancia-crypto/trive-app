@@ -48,7 +48,7 @@ export const useUpcomingTrip = (passengerId?: string) => {
           supabase
             .from('bookings')
             .select(
-              'id, route_id, seat_number, routes:route_id(id, origin, destination, departure_time, status, driver_id, vehicle_make, vehicle_model, vehicle_color, vehicle_plate, total_seats, price_per_seat, profiles:driver_id(name, rating, avatar_url, vehicle_photo_url))'
+              'id, route_id, seat_number, routes:route_id(id, origin, destination, departure_time, arrival_time, status, driver_id, vehicle_make, vehicle_model, vehicle_color, vehicle_plate, total_seats, price_per_seat, pickup_point, dropoff_point, route_via, route_geometry, profiles:driver_id(name, rating, avatar_url, vehicle_photo_url))'
             )
             .eq('passenger_id', passengerId)
             .in('booking_status', ['confirmed', 'pending'])
@@ -61,10 +61,15 @@ export const useUpcomingTrip = (passengerId?: string) => {
       if (error || !data) return
 
       const now = Date.now()
+      // Antes se ocultaba apenas pasaba la hora de salida, aunque el
+      // conductor ya hubiera dado "Salir ahora" -- un viaje 'in_progress' se
+      // queda visible (con el avance estimado en el mapa, ver
+      // TripStatusScreen.tsx) hasta que de verdad termine o se cancele.
       const candidatas = (data as any[])
         .filter((b) => {
           const r = b.routes
-          return r && r.status !== 'cancelled' && r.status !== 'completed' && new Date(r.departure_time).getTime() >= now
+          if (!r || r.status === 'cancelled' || r.status === 'completed') return false
+          return r.status === 'in_progress' || new Date(r.departure_time).getTime() >= now
         })
         .sort((a, b) => new Date(a.routes.departure_time).getTime() - new Date(b.routes.departure_time).getTime())
 

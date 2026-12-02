@@ -16,6 +16,8 @@ import Badge from '../components/Badge'
 import { TripMessagesModal } from '../components/TripMessagesModal'
 import { getTripUnreadCount, subscribeTripMessages } from '../services/trip_messages'
 import Icon from '../components/Icon'
+import RouteLineMap from '../components/RouteLineMap'
+import { tripProgressFraction } from '../utils/routeProgress'
 
 export default function TripStatusScreen() {
   const navigation = useNavigation<any>()
@@ -31,6 +33,13 @@ export default function TripStatusScreen() {
   const [selectedTripForChat, setSelectedTripForChat] = useState<any>(null)
   const [chatUnreadCount, setChatUnreadCount] = useState(0)
   const chatChannelRef = useRef<(() => void) | null>(null)
+  // Recalcula el avance estimado del viaje (ver routeProgress.ts) sin pedir
+  // nada al servidor -- mismo patrón que useUpcomingTrip/DriverPanelScreen.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(id)
+  }, [])
 
   const loadBookings = useCallback(async () => {
     if (!selectedRoute) return
@@ -248,6 +257,27 @@ export default function TripStatusScreen() {
                 </View>
               </View>
             </LinearGradient>
+
+            {!!selectedRoute.route_geometry && (
+              <View style={styles.routeLineWrap}>
+                <RouteLineMap
+                  geometry={selectedRoute.route_geometry}
+                  height={180}
+                  originLabel={selectedRoute.pickup_point}
+                  destinationLabel={selectedRoute.dropoff_point}
+                  progress={tripProgressFraction(selectedRoute.status, selectedRoute.departure_time, selectedRoute.arrival_time, new Date(now))}
+                />
+                {!!selectedRoute.route_via && (
+                  <View style={styles.routeViaRow}>
+                    <Icon name="Route" size={13} color={COLORS.primary} />
+                    <Text style={styles.routeViaText} numberOfLines={1}>
+                      <Text style={styles.routeViaPrefix}>Voy por </Text>
+                      <Text style={styles.routeViaName}>{selectedRoute.route_via}</Text>
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
 
             {/* Tu viaje: vehículo + cupos + conductor + acciones, en una sola card */}
             <View style={styles.tripCard}>
@@ -533,6 +563,11 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     overflow: 'hidden',
   },
+  routeLineWrap: { marginBottom: SPACING.md },
+  routeViaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs },
+  routeViaText: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, flexShrink: 1 },
+  routeViaPrefix: { fontWeight: '700', color: COLORS.textSecondary },
+  routeViaName: { fontWeight: '700', color: COLORS.textPrimary },
   statusHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
