@@ -125,7 +125,10 @@ const RideCard = React.memo(function RideCard({ ride, passengers, isSearch, sele
               </Text>
             )}
             {!!ride.route_via && (
-              <Text style={styles.routeDetail} numberOfLines={1}>{ride.route_via}</Text>
+              <Text style={styles.routeDetail} numberOfLines={1}>
+                <Text style={styles.routeViaPrefix}>Voy por </Text>
+                <Text style={styles.routeViaName}>{ride.route_via}</Text>
+              </Text>
             )}
             <View style={styles.driverRow}>
               <Text style={styles.driverName} numberOfLines={1}>{ride.driver_name}</Text>
@@ -427,6 +430,8 @@ const styles = StyleSheet.create({
   ticketInfo: { flex: 1, gap: 4 },
   routeText: { fontSize: 15, fontWeight: '800', color: COLORS.textPrimary },
   routeDetail: { ...TYPOGRAPHY.caption, color: COLORS.textSecondary, marginTop: 2 },
+  routeViaPrefix: { fontWeight: '700', color: COLORS.textSecondary },
+  routeViaName: { fontWeight: '700', color: COLORS.danger },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   driverName: { fontSize: 13, color: COLORS.textSecondary, flexShrink: 1 },
   ratingText: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary },

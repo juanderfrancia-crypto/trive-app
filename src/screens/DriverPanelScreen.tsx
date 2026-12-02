@@ -725,7 +725,10 @@ export default function DriverPanelScreen() {
                     {!!route.route_via && (
                       <View style={styles.routeViaRow}>
                         <Icon name="Route" size={13} color={COLORS.primary} />
-                        <Text style={styles.routeViaText} numberOfLines={1}>Vía {route.route_via}</Text>
+                        <Text style={styles.routeViaText} numberOfLines={1}>
+                          <Text style={styles.routeViaPrefix}>Voy por </Text>
+                          <Text style={styles.routeViaName}>{route.route_via}</Text>
+                        </Text>
                       </View>
                     )}
                   </View>
@@ -1324,6 +1327,8 @@ const styles = StyleSheet.create({
   },
   routeViaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs },
   routeViaText: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, flexShrink: 1 },
+  routeViaPrefix: { fontWeight: '700', color: COLORS.textSecondary },
+  routeViaName: { fontWeight: '700', color: COLORS.danger },
   vehicleRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
