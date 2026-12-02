@@ -36,10 +36,16 @@ export async function geocodeMunicipality(name: string): Promise<[number, number
     const res = await fetch(
       `${LOCATIONIQ_SEARCH_URL}?key=${LOCATIONIQ_TOKEN}&format=json&q=${encodeURIComponent(name + ', Colombia')}&countrycodes=co&limit=1`
     )
-    if (!res.ok) return null
+    if (!res.ok) {
+      if (__DEV__) console.warn('geocodeMunicipality: respuesta no-ok', name, res.status, await res.text().catch(() => ''))
+      return null
+    }
     const data = await res.json()
     const first = Array.isArray(data) ? data[0] : null
-    if (!first) return null
+    if (!first) {
+      if (__DEV__) console.warn('geocodeMunicipality: sin resultados', name)
+      return null
+    }
     const lng = parseFloat(first.lon)
     const lat = parseFloat(first.lat)
     if (isNaN(lng) || isNaN(lat)) return null
@@ -70,10 +76,16 @@ export async function getRouteGeometry(points: [number, number][]): Promise<GeoJ
       `${LOCATIONIQ_DIRECTIONS_URL}/${coordsStr}` +
       `?key=${LOCATIONIQ_TOKEN}&overview=simplified&geometries=geojson&steps=false&alternatives=false`
     const res = await fetch(url)
-    if (!res.ok) return null
+    if (!res.ok) {
+      if (__DEV__) console.warn('getRouteGeometry: respuesta no-ok', res.status, await res.text().catch(() => ''))
+      return null
+    }
     const data = await res.json()
     const geometry = data?.routes?.[0]?.geometry
-    if (!geometry || geometry.type !== 'LineString') return null
+    if (!geometry || geometry.type !== 'LineString') {
+      if (__DEV__) console.warn('getRouteGeometry: sin geometria valida', JSON.stringify(data).slice(0, 300))
+      return null
+    }
     return geometry as GeoJSON.LineString
   } catch (e) {
     if (__DEV__) console.warn('getRouteGeometry falló:', e)
