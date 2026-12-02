@@ -62,24 +62,24 @@ function RouteMapContent({
         />
       </GeoJSONSource>
 
-      <Marker lngLat={origin} anchor="bottom">
+      <Marker lngLat={origin} anchor="left" offset={[-8, 0]}>
         <View style={styles.markerStack}>
+          <View style={[styles.dot, styles.dotOrigin]} />
           {originLabel && (
             <View style={styles.labelBubble}>
               <Text style={styles.labelText} numberOfLines={1}>{originLabel}</Text>
             </View>
           )}
-          <View style={[styles.dot, styles.dotOrigin]} />
         </View>
       </Marker>
-      <Marker lngLat={destination} anchor="bottom">
+      <Marker lngLat={destination} anchor="left" offset={[-8, 0]}>
         <View style={styles.markerStack}>
+          <View style={[styles.dot, styles.dotDestination]} />
           {destinationLabel && (
             <View style={styles.labelBubble}>
               <Text style={styles.labelText} numberOfLines={1}>{destinationLabel}</Text>
             </View>
           )}
-          <View style={[styles.dot, styles.dotDestination]} />
         </View>
       </Marker>
     </Map>
@@ -164,14 +164,14 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
-  markerStack: { alignItems: 'center' },
+  markerStack: { flexDirection: 'row', alignItems: 'center' },
   labelBubble: {
     maxWidth: 140,
     backgroundColor: '#fff',
     paddingHorizontal: SPACING.sm,
     paddingVertical: 3,
     borderRadius: RADIUS.sm,
-    marginBottom: 4,
+    marginLeft: 4,
     shadowColor: '#0F1A2E',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.15,
