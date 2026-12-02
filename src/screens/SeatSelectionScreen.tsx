@@ -521,6 +521,12 @@ export default function SeatSelectionScreen() {
                   originLabel={route.pickup_point}
                   destinationLabel={route.dropoff_point}
                 />
+                {!!route.route_via && (
+                  <View style={styles.routeViaRow}>
+                    <Icon name="Route" size={13} color={COLORS.primary} />
+                    <Text style={styles.routeViaText} numberOfLines={1}>Vía {route.route_via}</Text>
+                  </View>
+                )}
               </View>
             )}
 
@@ -653,6 +659,8 @@ const styles = StyleSheet.create({
   },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.lg },
   routeLineWrap: { marginTop: SPACING.md },
+  routeViaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs },
+  routeViaText: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, flexShrink: 1 },
   cardDivider: { height: 1, backgroundColor: COLORS.borderLight },
   vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.lg },
   driverAvatar: {

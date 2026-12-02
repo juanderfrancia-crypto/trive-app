@@ -57,6 +57,7 @@ interface DriverRoute {
   route_geometry?: GeoJSON.LineString | null
   pickup_point?: string
   dropoff_point?: string
+  route_via?: string
 }
 
 export default function DriverPanelScreen() {
@@ -721,6 +722,12 @@ export default function DriverPanelScreen() {
                       originLabel={route.pickup_point}
                       destinationLabel={route.dropoff_point}
                     />
+                    {!!route.route_via && (
+                      <View style={styles.routeViaRow}>
+                        <Icon name="Route" size={13} color={COLORS.primary} />
+                        <Text style={styles.routeViaText} numberOfLines={1}>Vía {route.route_via}</Text>
+                      </View>
+                    )}
                   </View>
                 )}
 
@@ -1315,6 +1322,8 @@ const styles = StyleSheet.create({
   routeLineWrap: {
     marginBottom: SPACING.md,
   },
+  routeViaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs },
+  routeViaText: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, flexShrink: 1 },
   vehicleRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

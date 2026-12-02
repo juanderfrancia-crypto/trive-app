@@ -42,6 +42,7 @@ export interface Route {
   route_geometry?: any;
   pickup_point?: string;
   dropoff_point?: string;
+  route_via?: string;
   pickup_lat?: number | null;
   pickup_lng?: number | null;
   dropoff_lat?: number | null;

@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import Icon from '../components/Icon'
 import KeyboardAvoidingScreen from '../components/KeyboardAvoidingScreen'
 import { useNavigation, useRoute } from '@react-navigation/native'
-import { COLORS, SPACING, RADIUS } from '../theme/theme'
+import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '../theme/theme'
 import Illustration from '../components/illustrations/Illustration'
 import { useAppStore } from '../store/useAppStore'
 import { useBookings, PaymentMethod } from '../hooks/useBookings'
@@ -159,6 +159,12 @@ export default function BookingScreen() {
                   originLabel={selectedRoute.pickup_point}
                   destinationLabel={selectedRoute.dropoff_point}
                 />
+                {!!selectedRoute.route_via && (
+                  <View style={styles.routeViaRow}>
+                    <Icon name="Route" size={13} color={COLORS.primary} />
+                    <Text style={styles.routeViaText} numberOfLines={1}>Vía {selectedRoute.route_via}</Text>
+                  </View>
+                )}
               </View>
             )}
             <View style={styles.summaryDivider} />
@@ -804,6 +810,8 @@ const styles = StyleSheet.create({
   summaryRowSpaced: { marginTop: 8 },
   pickupMapWrap: { marginTop: 8 },
   routeLineWrap: { marginTop: SPACING.sm },
+  routeViaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.xs },
+  routeViaText: { ...TYPOGRAPHY.labelMedium, color: COLORS.textSecondary, flexShrink: 1 },
   summaryKey: { fontSize: 14, color: COLORS.textSecondary },
   summaryValue: { flex: 1, fontSize: 14, fontWeight: '700', color: COLORS.textPrimary, textAlign: 'right' },
 
