@@ -12,6 +12,7 @@ import { useRoutes, Route } from '../hooks/useRoutes'
 import { supabase } from '../services/supabase'
 import { errorHandler, ErrorType, ErrorSeverity } from '../services/errorHandler'
 import { useNetworkStatus } from '../hooks/useNetworkStatus'
+import RouteLineMap from '../components/RouteLineMap'
 
 const formatCOP = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`
 
@@ -504,6 +505,12 @@ export default function SeatSelectionScreen() {
               </View>
             </View>
 
+            {route.route_geometry && (
+              <View style={styles.routeLineWrap}>
+                <RouteLineMap geometry={route.route_geometry} height={140} />
+              </View>
+            )}
+
             <View style={styles.mapCard}>
               <View style={styles.mapTop}>
                 <View style={styles.wheelPill}>
@@ -632,6 +639,7 @@ const styles = StyleSheet.create({
     ...SHADOWS.card,
   },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.lg },
+  routeLineWrap: { marginTop: SPACING.md },
   cardDivider: { height: 1, backgroundColor: COLORS.borderLight },
   vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, padding: SPACING.lg },
   driverAvatar: {

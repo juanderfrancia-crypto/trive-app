@@ -38,6 +38,7 @@ export interface Route {
   driver_trips?: number;
   driver_avatar_url?: string;
   vehicle_photo_url?: string | null;
+  route_geometry?: any;
 }
 
 // Campos que publish_route acepta en p_route (departure_time en hora local, sin zona).
