@@ -168,6 +168,26 @@ const normalizeText = (text: string): string =>
     .trim()
 
 /**
+ * Geocodificación inversa simple: dado un punto GPS, devuelve el nombre del
+ * municipio/ciudad donde cae (sin acentos/forma normalizada, tal cual lo
+ * devuelve LocationIQ) -- null si falla o no hay nada útil. Usado para
+ * SUGERIR el municipio del usuario la primera vez que hace falta elegirlo
+ * (MunicipalityPickerModal), nunca para fijarlo solo -- el usuario siempre
+ * confirma antes de guardarlo.
+ */
+export async function reverseGeocodeMunicipalityName(lat: number, lng: number): Promise<string | null> {
+  try {
+    const res = await fetch(`${LOCATIONIQ_REVERSE_URL}?key=${LOCATIONIQ_TOKEN}&format=json&lat=${lat}&lon=${lng}`)
+    if (!res.ok) return null
+    const data = await res.json()
+    const addr = data?.address || {}
+    return addr.city || addr.town || addr.village || addr.municipality || addr.county || null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Confirma, con geocodificación inversa, que un punto cae administrativamente
  * dentro del municipio esperado (no solo "cerca" en línea recta). Si la
  * verificación misma falla (sin señal, 429), no descarta el punto por eso --
