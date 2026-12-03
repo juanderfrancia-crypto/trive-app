@@ -11,40 +11,44 @@ import { useAirportNegotiation } from '../hooks/useAirportNegotiation'
 import { VEHICLE_TYPES, type VehicleTypeId } from './driver/PublishRouteFlow'
 import { useAppStore } from '../store/useAppStore'
 import { showSuccess, showError } from '../utils/showError'
+import { getRouteGeometry, geocodeMunicipality } from '../services/geocoding'
+import { withTimeout } from '../utils/withTimeout'
 
-interface Airport { name: string; city: string; iata: string }
+interface Airport { name: string; city: string; iata: string; lat: number; lng: number }
 
+// Coordenadas reales de cada aeropuerto (fijas, públicas) -- permiten calcular
+// la línea de ruta real y el mapa en vivo del viaje sin tener que geocodificar
+// nada por texto (a diferencia del municipio de origen, que sí es texto libre).
 const COLOMBIA_AIRPORTS: Airport[] = [
-  { name: 'Aeropuerto El Dorado',                    city: 'Bogotá',              iata: 'BOG' },
-  { name: 'Aeropuerto José María Córdova',            city: 'Medellín / Rionegro', iata: 'MDE' },
-  { name: 'Aeropuerto Olaya Herrera',                 city: 'Medellín',            iata: 'EOH' },
-  { name: 'Aeropuerto Alfonso Bonilla Aragón',        city: 'Cali',                iata: 'CLO' },
-  { name: 'Aeropuerto Rafael Núñez',                  city: 'Cartagena',           iata: 'CTG' },
-  { name: 'Aeropuerto Ernesto Cortissoz',             city: 'Barranquilla',        iata: 'BAQ' },
-  { name: 'Aeropuerto Matecaña',                      city: 'Pereira',             iata: 'PEI' },
-  { name: 'Aeropuerto Palonegro',                     city: 'Bucaramanga',         iata: 'BGA' },
-  { name: 'Aeropuerto El Edén',                       city: 'Armenia',             iata: 'AXM' },
-  { name: 'Aeropuerto Antonio Nariño',                city: 'Pasto',               iata: 'PSO' },
-  { name: 'Aeropuerto Benito Salas',                  city: 'Neiva',               iata: 'NVA' },
-  { name: 'Aeropuerto Gustavo Rojas Pinilla',         city: 'San Andrés',          iata: 'ADZ' },
-  { name: 'Aeropuerto Camilo Daza',                   city: 'Cúcuta',              iata: 'CUC' },
-  { name: 'Aeropuerto Simón Bolívar',                 city: 'Santa Marta',         iata: 'SMR' },
-  { name: 'Aeropuerto Los Garzones',                  city: 'Montería',            iata: 'MTR' },
-  { name: 'Aeropuerto Vanguardia',                    city: 'Villavicencio',       iata: 'VVC' },
-  { name: 'Aeropuerto Almirante Padilla',             city: 'Riohacha',            iata: 'RCH' },
-  { name: 'Aeropuerto Alfonso López Pumarejo',        city: 'Valledupar',          iata: 'VUP' },
-  { name: 'Aeropuerto El Caraño',                     city: 'Quibdó',              iata: 'UIB' },
-  { name: 'Aeropuerto Yariguíes',                     city: 'Barrancabermeja',     iata: 'EJA' },
-  { name: 'Aeropuerto Las Brujas',                    city: 'Corozal',             iata: 'CZU' },
-  { name: 'Aeropuerto Vásquez Cobo',                  city: 'Leticia',             iata: 'LET' },
-  { name: 'Aeropuerto Antonio Roldán Betancourt',     city: 'Apartadó',            iata: 'APO' },
-  { name: 'Aeropuerto Gerardo Tobar López',           city: 'Buenaventura',        iata: 'BUN' },
-  { name: 'Aeropuerto La Nubia',                      city: 'Manizales',           iata: 'MZL' },
-  { name: 'Aeropuerto El Embrujo',                    city: 'Providencia',         iata: 'PVA' },
-  { name: 'Aeropuerto Santiago Vila Escobar',         city: 'Flandes / Girardot',  iata: 'GIR' },
-  { name: 'Aeropuerto Los Colonizadores',             city: 'Arauca',              iata: 'AUC' },
-  { name: 'Aeropuerto Gustavo Artunduaga Paredes',    city: 'Florencia',           iata: 'FLA' },
-  { name: 'Aeropuerto Juan H. White',                 city: 'Barrancabermeja',     iata: 'EJA' },
+  { name: 'Aeropuerto El Dorado',                    city: 'Bogotá',              iata: 'BOG', lat: 4.70159,  lng: -74.14694 },
+  { name: 'Aeropuerto José María Córdova',            city: 'Medellín / Rionegro', iata: 'MDE', lat: 6.16454,  lng: -75.42318 },
+  { name: 'Aeropuerto Olaya Herrera',                 city: 'Medellín',            iata: 'EOH', lat: 6.21997,  lng: -75.59067 },
+  { name: 'Aeropuerto Alfonso Bonilla Aragón',        city: 'Cali',                iata: 'CLO', lat: 3.54322,  lng: -76.38160 },
+  { name: 'Aeropuerto Rafael Núñez',                  city: 'Cartagena',           iata: 'CTG', lat: 10.44424, lng: -75.51304 },
+  { name: 'Aeropuerto Ernesto Cortissoz',             city: 'Barranquilla',        iata: 'BAQ', lat: 10.88966, lng: -74.78083 },
+  { name: 'Aeropuerto Matecaña',                      city: 'Pereira',             iata: 'PEI', lat: 4.81267,  lng: -75.73928 },
+  { name: 'Aeropuerto Palonegro',                     city: 'Bucaramanga',         iata: 'BGA', lat: 7.12645,  lng: -73.18453 },
+  { name: 'Aeropuerto El Edén',                       city: 'Armenia',             iata: 'AXM', lat: 4.45278,  lng: -75.76639 },
+  { name: 'Aeropuerto Antonio Nariño',                city: 'Pasto',               iata: 'PSO', lat: 1.39625,  lng: -77.29167 },
+  { name: 'Aeropuerto Benito Salas',                  city: 'Neiva',               iata: 'NVA', lat: 2.95014,  lng: -75.29417 },
+  { name: 'Aeropuerto Gustavo Rojas Pinilla',         city: 'San Andrés',          iata: 'ADZ', lat: 12.58472, lng: -81.71111 },
+  { name: 'Aeropuerto Camilo Daza',                   city: 'Cúcuta',              iata: 'CUC', lat: 7.92757,  lng: -72.51178 },
+  { name: 'Aeropuerto Simón Bolívar',                 city: 'Santa Marta',         iata: 'SMR', lat: 11.11961, lng: -74.23060 },
+  { name: 'Aeropuerto Los Garzones',                  city: 'Montería',            iata: 'MTR', lat: 8.82387,  lng: -75.82629 },
+  { name: 'Aeropuerto Vanguardia',                    city: 'Villavicencio',       iata: 'VVC', lat: 4.16793,  lng: -73.61434 },
+  { name: 'Aeropuerto Almirante Padilla',             city: 'Riohacha',            iata: 'RCH', lat: 11.53411, lng: -72.92608 },
+  { name: 'Aeropuerto Alfonso López Pumarejo',        city: 'Valledupar',          iata: 'VUP', lat: 10.43490, lng: -73.24944 },
+  { name: 'Aeropuerto El Caraño',                     city: 'Quibdó',              iata: 'UIB', lat: 5.69167,  lng: -76.64139 },
+  { name: 'Aeropuerto Yariguíes',                     city: 'Barrancabermeja',     iata: 'EJA', lat: 7.02389,  lng: -73.80417 },
+  { name: 'Aeropuerto Las Brujas',                    city: 'Corozal',             iata: 'CZU', lat: 9.33528,  lng: -75.28917 },
+  { name: 'Aeropuerto Vásquez Cobo',                  city: 'Leticia',             iata: 'LET', lat: -4.19352, lng: -69.94313 },
+  { name: 'Aeropuerto Antonio Roldán Betancourt',     city: 'Apartadó',            iata: 'APO', lat: 7.81778,  lng: -76.70333 },
+  { name: 'Aeropuerto Gerardo Tobar López',           city: 'Buenaventura',        iata: 'BUN', lat: 3.81861,  lng: -76.98833 },
+  { name: 'Aeropuerto La Nubia',                      city: 'Manizales',           iata: 'MZL', lat: 5.02972,  lng: -75.47611 },
+  { name: 'Aeropuerto El Embrujo',                    city: 'Providencia',         iata: 'PVA', lat: 13.35222, lng: -81.35944 },
+  { name: 'Aeropuerto Santiago Vila Escobar',         city: 'Flandes / Girardot',  iata: 'GIR', lat: 4.30889,  lng: -74.81333 },
+  { name: 'Aeropuerto Los Colonizadores',             city: 'Arauca',              iata: 'AUC', lat: 7.06611,  lng: -70.73611 },
+  { name: 'Aeropuerto Gustavo Artunduaga Paredes',    city: 'Florencia',           iata: 'FLA', lat: 1.58944,  lng: -75.76444 },
 ]
 
 type Meridiem = 'AM' | 'PM'
@@ -99,9 +103,13 @@ export default function CreateAirportRequestScreen() {
   const [tripType, setTripType] = useState<'airport' | 'custom'>('airport')
 
   const [origin, setOrigin] = useState('')
+  const [originLat, setOriginLat] = useState<number | null>(null)
+  const [originLng, setOriginLng] = useState<number | null>(null)
   const [airportQuery, setAirportQuery] = useState('')
   const [selectedAirport, setSelectedAirport] = useState<Airport | null>(null)
   const [customDestination, setCustomDestination] = useState('')
+  const [customDestLat, setCustomDestLat] = useState<number | null>(null)
+  const [customDestLng, setCustomDestLng] = useState<number | null>(null)
   const [showDropdown, setShowDropdown] = useState(false)
   const [vehicleType, setVehicleType] = useState<VehicleTypeId>('auto')
   const [passengers, setPassengers] = useState(1)
@@ -121,10 +129,16 @@ export default function CreateAirportRequestScreen() {
   React.useEffect(() => {
     const picked = route.params?.pickedPickupPoint
     if (!picked) return
+    const lat = route.params?.pickedPickupLat ?? null
+    const lng = route.params?.pickedPickupLng ?? null
     if (route.params?.returnField === 'destination') {
       setCustomDestination(picked)
+      setCustomDestLat(lat)
+      setCustomDestLng(lng)
     } else {
       setOrigin(picked)
+      setOriginLat(lat)
+      setOriginLng(lng)
     }
     navigation.setParams({ pickedPickupPoint: undefined, pickedPickupLat: undefined, pickedPickupLng: undefined, returnField: undefined })
   }, [route.params?.pickedPickupPoint])
@@ -183,12 +197,18 @@ export default function CreateAirportRequestScreen() {
     if (!origin.trim()) { showError('Indica tu ciudad de origen'); return }
 
     let destination = ''
+    let destLat: number | null = null
+    let destLng: number | null = null
     if (tripType === 'airport') {
       if (!selectedAirport) { showError('Selecciona el aeropuerto de destino'); return }
       destination = `${selectedAirport.name} (${selectedAirport.iata}) — ${selectedAirport.city}`
+      destLat = selectedAirport.lat
+      destLng = selectedAirport.lng
     } else {
       if (!customDestination.trim()) { showError('Describe tu destino personalizado'); return }
       destination = customDestination.trim()
+      destLat = customDestLat
+      destLng = customDestLng
     }
 
     const time = parseTime12(timeStr, meridiem)
@@ -206,6 +226,44 @@ export default function CreateAirportRequestScreen() {
 
     try {
       setLoading(true)
+
+      // El mapa/ubicación en vivo no debe depender de que el pasajero se
+      // acuerde de tocar "Elegir en el mapa": si no lo usó, se intenta ubicar
+      // el texto que ya escribió (mismo criterio -- y misma función -- que ya
+      // usan las rutas normales en computeRouteGeometryForMunicipalities).
+      // "Elegir en el mapa" sigue existiendo para quien quiera precisión
+      // exacta; esto es solo el respaldo automático. Nunca bloquea publicar
+      // si falla -- es puramente aditivo.
+      let resolvedOriginLat = originLat
+      let resolvedOriginLng = originLng
+      try {
+        if (resolvedOriginLat == null || resolvedOriginLng == null) {
+          const point = await withTimeout(geocodeMunicipality(origin.trim()), 8000)
+          if (point) { resolvedOriginLng = point[0]; resolvedOriginLat = point[1] }
+        }
+        if (tripType === 'custom' && (destLat == null || destLng == null)) {
+          if (resolvedOriginLat != null) await new Promise((r) => setTimeout(r, 600)) // límite LocationIQ: 2 peticiones/seg
+          const point = await withTimeout(geocodeMunicipality(destination), 8000)
+          if (point) { destLng = point[0]; destLat = point[1] }
+        }
+      } catch {
+        // Sin respaldo -- sigue el flujo normal sin esas coordenadas.
+      }
+
+      // Línea de ruta real: solo si quedaron coordenadas de los dos lados
+      // (exactas por mapa, o aproximadas por el texto de arriba).
+      let routeGeometry: GeoJSON.LineString | null = null
+      if (resolvedOriginLat != null && resolvedOriginLng != null && destLat != null && destLng != null) {
+        try {
+          routeGeometry = await withTimeout(
+            getRouteGeometry([[resolvedOriginLng, resolvedOriginLat], [destLng, destLat]]),
+            15000
+          )
+        } catch {
+          routeGeometry = null
+        }
+      }
+
       await createRequest({
         passenger_id: user.id,
         origin: origin.trim(),
@@ -216,6 +274,11 @@ export default function CreateAirportRequestScreen() {
         offered_price: price,
         trip_type: tripType,
         notes: notes.trim() || undefined,
+        pickup_lat: resolvedOriginLat ?? undefined,
+        pickup_lng: resolvedOriginLng ?? undefined,
+        dropoff_lat: destLat ?? undefined,
+        dropoff_lng: destLng ?? undefined,
+        route_geometry: routeGeometry ?? undefined,
       })
       showSuccess('Solicitud publicada. Te avisamos cuando un conductor acepte.')
       navigation.navigate('Main', { screen: 'Requests' })
@@ -276,7 +339,7 @@ export default function CreateAirportRequestScreen() {
                   placeholder="Dirección, barrio o punto de salida"
                   placeholderTextColor={COLORS.textTertiary}
                   value={origin}
-                  onChangeText={setOrigin}
+                  onChangeText={(t) => { setOrigin(t); setOriginLat(null); setOriginLng(null) }}
                   returnKeyType="next"
                 />
               </View>
@@ -348,11 +411,11 @@ export default function CreateAirportRequestScreen() {
                     placeholder="Ej: Terminal Palmaseca, Casa en Pereira"
                     placeholderTextColor={COLORS.textTertiary}
                     value={customDestination}
-                    onChangeText={setCustomDestination}
+                    onChangeText={(t) => { setCustomDestination(t); setCustomDestLat(null); setCustomDestLng(null) }}
                     returnKeyType="next"
                   />
                   {customDestination.length > 0 && (
-                    <TouchableOpacity onPress={() => setCustomDestination('')} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+                    <TouchableOpacity onPress={() => { setCustomDestination(''); setCustomDestLat(null); setCustomDestLng(null) }} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
                       <Icon name="CircleX" size={17} color={COLORS.textTertiary} />
                     </TouchableOpacity>
                   )}

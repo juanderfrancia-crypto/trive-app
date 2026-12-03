@@ -140,6 +140,7 @@ export default function AppNavigator() {
       <Stack.Screen name="BugReport" getComponent={() => require('../screens/BugReportScreen').default} />
       <Stack.Screen name="AirportRequest" getComponent={() => require('../screens/CreateAirportRequestScreen').default} options={{ headerShown: false }} />
       <Stack.Screen name="AirportRequestDetails" getComponent={() => require('../screens/AirportRequestDetailsScreen').default} options={{ headerShown: false }} />
+      <Stack.Screen name="AirportTripStatus" getComponent={() => require('../screens/AirportTripStatusScreen').default} options={{ headerShown: false }} />
       <Stack.Screen name="PassengerPayment" getComponent={() => require('../screens/payments/PassengerPaymentScreen').default} options={{ headerShown: false }} />
       <Stack.Screen name="DriverPayments" getComponent={() => require('../screens/payments/DriverPaymentsScreen').default} options={{ headerShown: false }} />
     </>

@@ -20,6 +20,21 @@ interface Props {
    * declaradas, no la posición real -- ver tripProgressFraction en
    * utils/routeProgress.ts y la etiqueta "Estimado" junto al ícono. */
   progress?: number | null
+  /** Posición REAL del conductor (viajes personalizados -- ver
+   * useWatchLiveLocation), a diferencia de `progress` que es una estimación
+   * por hora. Se pinta distinto a propósito (verde + "En vivo", no azul +
+   * "Estimado") para no confundir una con la otra. */
+  liveMarker?: { lat: number; lng: number } | null
+  /** true cuando `liveMarker` ya tiene varios minutos sin actualizarse (el
+   * conductor perdió señal, bloqueó el teléfono o salió de la app -- el
+   * permiso es solo primer plano, a propósito). Pinta el punto gris en vez
+   * de verde: un punto viejo mostrado como si fuera actual es justo lo que
+   * este mapa existe para evitar. Se calcula afuera (depende del reloj, no
+   * solo de la posición) -- ver AirportTripStatusScreen. */
+  liveStale?: boolean
+  /** Texto del tag cuando hay `liveMarker` (ej. "En vivo" o "Última
+   * ubicación hace 3 min"). Por defecto "En vivo". */
+  liveLabel?: string
 }
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
@@ -30,16 +45,27 @@ function RouteMapContent({
   originLabel,
   destinationLabel,
   progress,
+  liveMarker,
+  liveStale,
 }: {
   geometry: GeoJSON.LineString
   interactive: boolean
   originLabel?: string
   destinationLabel?: string
   progress?: number | null
+  liveMarker?: { lat: number; lng: number } | null
+  liveStale?: boolean
 }) {
   const coords = geometry.coordinates as [number, number][]
   const lngs = coords.map((c) => c[0])
   const lats = coords.map((c) => c[1])
+  // El punto real del conductor puede estar fuera de la línea calculada (no
+  // sigue calle por calle) -- se incluye en los límites del mapa para que
+  // nunca quede recortado fuera de la vista.
+  if (liveMarker) {
+    lngs.push(liveMarker.lng)
+    lats.push(liveMarker.lat)
+  }
   const bounds: LngLatBounds = [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)]
   const origin = coords[0]
   const destination = coords[coords.length - 1]
@@ -92,10 +118,18 @@ function RouteMapContent({
         </View>
       </Marker>
 
-      {progressPoint && (
+      {!liveMarker && progressPoint && (
         <Marker lngLat={progressPoint.position} anchor="center">
           <View style={styles.progressBadge}>
             <Icon name="Navigation" size={14} color="#fff" style={{ transform: [{ rotate: `${progressPoint.bearing}deg` }] }} />
+          </View>
+        </Marker>
+      )}
+
+      {liveMarker && (
+        <Marker lngLat={[liveMarker.lng, liveMarker.lat]} anchor="center">
+          <View style={[styles.liveBadge, liveStale && styles.liveBadgeStale]}>
+            <Icon name="Car" size={14} color="#fff" />
           </View>
         </Marker>
       )}
@@ -109,7 +143,7 @@ function RouteMapContent({
 // competir con el gesto de scroll de la pantalla (mismo patrón que
 // MiniMapPreview) -- tocarlo abre una versión grande con zoom/arrastre
 // libres, igual al patrón que usa BlaBlaCar en el detalle de un viaje.
-export default function RouteLineMap({ geometry, height = 160, originLabel, destinationLabel, progress }: Props) {
+export default function RouteLineMap({ geometry, height = 160, originLabel, destinationLabel, progress, liveMarker, liveStale, liveLabel }: Props) {
   const insets = useSafeAreaInsets()
   const [expanded, setExpanded] = useState(false)
   const coords = geometry.coordinates as [number, number][]
@@ -128,12 +162,19 @@ export default function RouteLineMap({ geometry, height = 160, originLabel, dest
           originLabel={originLabel}
           destinationLabel={destinationLabel}
           progress={progress}
+          liveMarker={liveMarker}
+          liveStale={liveStale}
         />
-        {progress != null && (
+        {liveMarker ? (
+          <View style={styles.liveTag}>
+            <View style={[styles.liveDot, liveStale && styles.liveDotStale]} />
+            <Text style={styles.estimatedTagText}>{liveLabel ?? 'En vivo'}</Text>
+          </View>
+        ) : progress != null ? (
           <View style={styles.estimatedTag}>
             <Text style={styles.estimatedTagText}>Estimado · en camino</Text>
           </View>
-        )}
+        ) : null}
         <View style={styles.expandHint}>
           <Icon name="ExternalLink" size={13} color="#fff" />
         </View>
@@ -147,6 +188,8 @@ export default function RouteLineMap({ geometry, height = 160, originLabel, dest
             originLabel={originLabel}
             destinationLabel={destinationLabel}
             progress={progress}
+            liveMarker={liveMarker}
+            liveStale={liveStale}
           />
           <TouchableOpacity
             style={[styles.closeBtn, { top: insets.top + 10 }]}
@@ -253,4 +296,45 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
   },
   estimatedTagText: { fontSize: 10, fontWeight: '700', color: '#fff' },
+  // Ubicación real del conductor (ver liveMarker) -- verde, nunca el azul de
+  // "Estimado", para que nunca se confunda una estimación con una posición
+  // real de verdad.
+  liveBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: COLORS.success,
+    borderWidth: 2,
+    borderColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F1A2E',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  liveTag: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(15,26,46,0.65)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: RADIUS.sm,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.success,
+  },
+  // Punto desactualizado (ver liveStale): gris, nunca verde -- un punto
+  // viejo pintado como "En vivo" es justo la confusión que esta función
+  // existe para evitar.
+  liveBadgeStale: { backgroundColor: COLORS.textTertiary },
+  liveDotStale: { backgroundColor: COLORS.textTertiary },
 })

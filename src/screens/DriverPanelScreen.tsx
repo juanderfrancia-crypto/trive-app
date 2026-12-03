@@ -1099,6 +1099,7 @@ export default function DriverPanelScreen() {
           origin={selectedChat.origin}
           destination={selectedChat.destination}
           departureTime={selectedChat.departureTime}
+          isDriver
           onClose={() => setSelectedChat(null)}
         />
       )}

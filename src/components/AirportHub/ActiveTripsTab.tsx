@@ -3,6 +3,7 @@ import { View, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator } from 
 import { Text } from '../AppText'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { COLORS, SPACING, RADIUS, TYPOGRAPHY } from '../../theme/theme'
+import Icon from '../Icon'
 import Illustration from '../illustrations/Illustration'
 import { useAppStore } from '../../store/useAppStore'
 import { SkeletonCardList } from '../SkeletonLoader'
@@ -185,6 +186,20 @@ export default function ActiveTripsTab({ isDriver }: HubTabProps) {
         </TouchableOpacity>
       </View>
 
+      <TouchableOpacity
+        style={styles.mapButton}
+        onPress={() => navigation.navigate('AirportTripStatus', {
+          requestId: trip.id,
+          otherUserName: trip.otherUserName,
+          otherUserAvatar: trip.otherUserAvatar,
+          otherUserId: trip.otherUserId,
+        })}
+        activeOpacity={0.85}
+      >
+        <Icon name="MapPin" size={15} color={COLORS.primary} />
+        <Text style={styles.mapButtonText}>{trip.status === 'in_progress' ? 'Ver mapa en vivo' : 'Ver viaje'}</Text>
+      </TouchableOpacity>
+
       {isDriver && trip.status === 'accepted' && new Date(trip.departureTime).getTime() <= Date.now() && (
         <TouchableOpacity
           style={styles.completeButton}
@@ -350,6 +365,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.textPrimary,
+  },
+  mapButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 40,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    marginTop: SPACING.sm,
+  },
+  mapButtonText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
   completeButton: {
     height: 40,

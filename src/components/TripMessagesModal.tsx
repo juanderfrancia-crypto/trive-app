@@ -23,6 +23,8 @@ interface TripMessagesModalProps {
   origin?: string
   destination?: string
   departureTime?: string
+  /** Quién abre el chat: cambia las frases rápidas (conductor manejando no puede escribir). */
+  isDriver?: boolean
   onClose: () => void
 }
 
@@ -40,6 +42,7 @@ export const TripMessagesModal = React.memo(
     origin,
     destination,
     departureTime,
+    isDriver = false,
     onClose,
   }: TripMessagesModalProps) => {
     const { messages, loading, error, send } = useTripMessages(tripId, userId, otherUserId)
@@ -201,6 +204,7 @@ export const TripMessagesModal = React.memo(
             onSendMessage={handleSendMessage}
             disabled={sending || !!error}
             placeholder="Escribe un mensaje..."
+            isDriver={isDriver}
           />
           </View>
         </SafeAreaView>

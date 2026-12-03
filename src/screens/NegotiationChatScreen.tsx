@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { View, TextInput, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native'
+import { View, TouchableOpacity, FlatList, ActivityIndicator, Linking } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../components/AppText'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -10,7 +10,10 @@ import { COLORS, SPACING, RADIUS } from '../theme/theme'
 import Icon from '../components/Icon'
 import KeyboardAvoidingScreen from '../components/KeyboardAvoidingScreen'
 import ChatDoodleBackground from '../components/ChatDoodleBackground'
+import { QuickMessageInput } from '../components/QuickMessageInput'
 import { supabase } from '../services/supabase'
+import { getCounterpartPhone } from '../services/profileColumns'
+import { showError } from '../utils/showError'
 
 interface RouteParams {
   requestId: string
@@ -27,8 +30,6 @@ export default function NegotiationChatScreen() {
   const route = useRoute<any>()
   const { requestId, driverId, driverName, otherUserId } = (route.params ?? {}) as RouteParams
 
-  const [messageText, setMessageText] = useState('')
-  const [sending, setSending] = useState(false)
   const [otherPhotoUrl, setOtherPhotoUrl] = useState<string | null>(null)
   const listRef = useRef<FlatList>(null)
 
@@ -54,6 +55,7 @@ export default function NegotiationChatScreen() {
     messages,
     loadingInitial,
     isOpen,
+    threadStatus,
     isUserDriver,
     sendMessage,
     markMessagesAsRead,
@@ -63,20 +65,40 @@ export default function NegotiationChatScreen() {
 
   // El chat se abre solo cuando el pasajero ACEPTA la oferta, no con solo
   // proponerla (eso es gratis y sin compromiso) -- ver useNegotiationChat.ts.
-  const closedMessage = isUserDriver
-    ? 'El pasajero debe aceptar tu oferta para que se abra el chat.'
-    : 'Acepta esta oferta para poder chatear con el conductor.'
+  // Bug real encontrado por el dueño: el mensaje de "cerrado" era siempre el
+  // mismo sin importar POR QUÉ estaba cerrado -- un conductor que ya perdió
+  // el viaje (el pasajero aceptó a otro, o canceló la solicitud) veía el
+  // mismo texto de "espera" que uno que de verdad sigue en carrera.
+  const closedMessage = (() => {
+    if (threadStatus === 'rejected') {
+      return isUserDriver
+        ? 'El pasajero eligió a otro conductor para este viaje.'
+        : 'Ya rechazaste esta propuesta.'
+    }
+    if (threadStatus === 'cancelled') {
+      return 'Esta solicitud fue cancelada.'
+    }
+    return isUserDriver
+      ? 'El pasajero debe aceptar tu oferta para que se abra el chat.'
+      : 'Acepta esta oferta para poder chatear con el conductor.'
+  })()
 
   useEffect(() => {
     if (messages.length > 0) markMessagesAsRead()
   }, [messages.length, markMessagesAsRead])
 
-  const handleSendMessage = async () => {
-    if (!messageText.trim()) return
-    setSending(true)
-    const success = await sendMessage(messageText, 'text')
-    if (success) setMessageText('')
-    setSending(false)
+  const handleSendMessage = async (text: string) => {
+    const success = await sendMessage(text, 'text')
+    if (!success) throw new Error('No se pudo enviar el mensaje.')
+  }
+
+  const handleCall = async () => {
+    const phone = await getCounterpartPhone(otherUserId)
+    if (phone) {
+      Linking.openURL(`tel:${phone}`)
+    } else {
+      showError('No tenemos el número de este contacto en este momento. Puedes escribirle por el chat.')
+    }
   }
 
   const formatTime = (timestamp: string) =>
@@ -114,6 +136,11 @@ export default function NegotiationChatScreen() {
           <Text style={s.headerTitle}>Negociación</Text>
           <Text style={s.headerSubtitle}>{driverName}</Text>
         </View>
+        {isOpen && (
+          <TouchableOpacity onPress={handleCall} style={s.callBtn} accessibilityLabel="Llamar">
+            <Icon name="Phone" size={18} color={COLORS.primary} />
+          </TouchableOpacity>
+        )}
       </View>
 
       {loadingInitial && messages.length === 0 ? (
@@ -142,37 +169,14 @@ export default function NegotiationChatScreen() {
           </View>
 
           {isOpen ? (
-            <View style={s.inputContainer}>
-              <TextInput
-                style={s.input}
-                placeholder="Escribe un mensaje..."
-                placeholderTextColor={COLORS.textTertiary}
-                value={messageText}
-                onChangeText={setMessageText}
-                multiline
-                maxLength={500}
-                editable={!sending && isOpen}
-                selectionColor={COLORS.primary}
-              />
-              <TouchableOpacity
-                onPress={handleSendMessage}
-                disabled={!messageText.trim() || sending || !isOpen}
-                style={[s.sendButton, (!messageText.trim() || sending || !isOpen) && s.sendButtonDisabled]}
-              >
-                {sending ? (
-                  <Icon name="Check" size={20} color={COLORS.white} />
-                ) : (
-                  <Icon name="Send" size={20} color={COLORS.white} />
-                )}
-              </TouchableOpacity>
-            </View>
+            <QuickMessageInput onSendMessage={handleSendMessage} isDriver={isUserDriver} placeholder="Escribe un mensaje..." />
           ) : (
             <View style={s.closedBanner}>
               <View style={s.closedTextRow}>
                 <Icon name="Lock" size={16} color={COLORS.textSecondary} />
                 <Text style={s.closedText}>{closedMessage}</Text>
               </View>
-              {!isUserDriver && (
+              {!isUserDriver && threadStatus === 'pending' && (
                 <TouchableOpacity style={s.closedBtn} onPress={() => navigation.goBack()} activeOpacity={0.85}>
                   <Text style={s.closedBtnText}>Ver propuesta</Text>
                 </TouchableOpacity>
@@ -219,6 +223,14 @@ const s = {
     fontWeight: '600' as const,
     color: COLORS.textPrimary,
     marginBottom: 2,
+  },
+  callBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.primaryTint,
+    justifyContent: 'center' as const,
+    alignItems: 'center' as const,
   },
   headerSubtitle: {
     fontSize: 12,
@@ -330,37 +342,5 @@ const s = {
     fontSize: 13,
     fontWeight: '700' as const,
     color: COLORS.white,
-  },
-  inputContainer: {
-    flexDirection: 'row' as const,
-    alignItems: 'flex-end' as const,
-    gap: SPACING.md,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  input: {
-    flex: 1,
-    backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 14,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.sm,
-    fontSize: 14,
-    color: COLORS.textPrimary,
-    maxHeight: 100,
-  },
-  sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center' as const,
-    alignItems: 'center' as const,
-  },
-  sendButtonDisabled: {
-    opacity: 0.5,
   },
 }

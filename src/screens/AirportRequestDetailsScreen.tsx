@@ -252,6 +252,19 @@ export default function AirportRequestDetailsScreen() {
                   ${(acceptedOffer.proposed_price || request.offered_price).toLocaleString('es-CO')}
                 </Text>
               </View>
+              <TouchableOpacity
+                style={styles.mapLiveBtn}
+                onPress={() => navigation.navigate('AirportTripStatus', {
+                  requestId: request.id,
+                  otherUserName: acceptedOffer.driver_name,
+                  otherUserAvatar: acceptedOffer.driver_avatar_url,
+                  otherUserId: acceptedOffer.driver_id,
+                })}
+                activeOpacity={0.85}
+              >
+                <Icon name="MapPin" size={16} color={COLORS.white} />
+                <Text style={styles.mapLiveBtnText}>Ver mapa en vivo</Text>
+              </TouchableOpacity>
             </View>
           </View>
         ) : pendingOffers.length > 0 ? (
@@ -399,6 +412,17 @@ const styles = StyleSheet.create({
 
   acceptedPrice: { alignItems: 'center', gap: 2 },
   successText: { color: COLORS.primary },
+  mapLiveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    height: 48,
+    borderRadius: RADIUS.lg,
+    backgroundColor: COLORS.primary,
+    marginTop: SPACING.sm,
+  },
+  mapLiveBtnText: { ...TYPOGRAPHY.bodySmall, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.white },
 
   offerWrap: { marginBottom: SPACING.md },
   offerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.md, marginBottom: SPACING.md },

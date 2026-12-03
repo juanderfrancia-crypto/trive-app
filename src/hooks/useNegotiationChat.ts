@@ -28,10 +28,15 @@ const toNegotiationMessage = (row: Tables<'negotiation_messages'>): NegotiationM
  * Hilo de negociación entre un pasajero y un conductor sobre una solicitud.
  * El servidor decide quién puede escribir (send_chat_message); el cliente solo muestra el estado.
  */
+/** Por qué el chat está cerrado (o abierto), para no mostrar siempre el mismo
+ * mensaje genérico de "espera" cuando en realidad ya se perdió el viaje. */
+export type NegotiationThreadStatus = 'pending' | 'open' | 'rejected' | 'cancelled';
+
 export const useNegotiationChat = (requestId: string, driverId: string) => {
   const [messages, setMessages] = useState<NegotiationMessage[]>([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
+  const [threadStatus, setThreadStatus] = useState<NegotiationThreadStatus>('pending');
   const user = useAppStore(state => state.user);
   const isUserDriver = user?.id === driverId;
 
@@ -62,7 +67,13 @@ export const useNegotiationChat = (requestId: string, driverId: string) => {
 
     const offerActive = offer?.status === 'accepted';
     const requestActive = !!request && request.status !== 'cancelled' && request.status !== 'completed';
-    setIsOpen(offerActive && requestActive);
+    const open = offerActive && requestActive;
+    setIsOpen(open);
+
+    if (open) setThreadStatus('open');
+    else if (request?.status === 'cancelled') setThreadStatus('cancelled');
+    else if (offer?.status === 'rejected') setThreadStatus('rejected');
+    else setThreadStatus('pending');
   }, [requestId, driverId]);
 
   const loadMessages = useCallback(async () => {
@@ -200,6 +211,7 @@ export const useNegotiationChat = (requestId: string, driverId: string) => {
     messages,
     loadingInitial,
     isOpen,
+    threadStatus,
     isUserDriver,
     sendMessage,
     markMessagesAsRead,

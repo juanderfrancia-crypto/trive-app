@@ -27,6 +27,11 @@ export interface AirportRequest {
   created_at: string
   accepted_at: string | null
   price_updated_at: string | null
+  pickup_lat?: number | null
+  pickup_lng?: number | null
+  dropoff_lat?: number | null
+  dropoff_lng?: number | null
+  route_geometry?: GeoJSON.LineString | null
   // enriched
   passenger_name?: string
   passenger_avatar_url?: string | null
@@ -70,6 +75,11 @@ export interface CreateAirportRequestData {
   offered_price: number
   trip_type: 'airport' | 'city_destination' | 'custom'
   notes?: string
+  pickup_lat?: number
+  pickup_lng?: number
+  dropoff_lat?: number
+  dropoff_lng?: number
+  route_geometry?: GeoJSON.LineString
 }
 
 
@@ -122,7 +132,12 @@ export const useAirportNegotiation = () => {
           trip_type: data.trip_type,
           notes: data.notes ?? null,
           status: 'pending',
-        }])
+          pickup_lat: data.pickup_lat ?? null,
+          pickup_lng: data.pickup_lng ?? null,
+          dropoff_lat: data.dropoff_lat ?? null,
+          dropoff_lng: data.dropoff_lng ?? null,
+          route_geometry: data.route_geometry ?? null,
+        } as any])
         .select()
         .single()
 
