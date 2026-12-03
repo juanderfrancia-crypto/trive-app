@@ -222,21 +222,27 @@ export default function AvailableRidesScreen() {
 
   const visibleRides = useMemo(() => {
     const now = Date.now()
+    // El servidor ya bloquea reservar tu propia ruta (reserve_seats: "No
+    // puedes reservar un cupo en tu propio viaje") -- pero sin esto, un
+    // conductor que cambia a modo pasajero la ve en su propia búsqueda,
+    // puede entrar hasta elegir asientos, y solo ahí se entera que no puede.
+    // Mejor que nunca aparezca.
+    const ownRoutesExcluded = user?.id ? rides.filter((r) => r.driver_id !== user.id) : rides
     let filtered: AvailableRide[]
     if (isSearch) {
-      filtered = rides.filter((r) =>
+      filtered = ownRoutesExcluded.filter((r) =>
         isToday(r.departure_time) &&
         new Date(r.departure_time).getTime() > now &&
         matchesQuery(r.origin, params.origin ?? '') &&
         matchesQuery(r.destination, params.destination ?? '')
       )
     } else if (!municipality) {
-      filtered = rides
+      filtered = ownRoutesExcluded
     } else {
-      filtered = rides.filter((r) => matchesQuery(r.origin, municipality) || matchesQuery(r.destination, municipality))
+      filtered = ownRoutesExcluded.filter((r) => matchesQuery(r.origin, municipality) || matchesQuery(r.destination, municipality))
     }
     return sortByRelevance(filtered)
-  }, [rides, isSearch, params.origin, params.destination, municipality])
+  }, [rides, isSearch, params.origin, params.destination, municipality, user?.id])
 
   const selectedRide = visibleRides.find((r) => r.id === selectedId) ?? null
 

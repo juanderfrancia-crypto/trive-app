@@ -80,7 +80,7 @@ export default function PassengerHomeScreen() {
   const { trip: upcomingTrip } = useUpcomingTrip(user?.id)
   const { routes: recentRoutes } = useRecentRoutes(user?.id)
   const { bookings, refetch: refetchBookings } = usePassengerBookings(user?.id)
-  const { rides: salidasHoy, reload: reloadDepartures, hasMore: masSalidasHoy } = useTodayDepartures(preferredMunicipality)
+  const { rides: salidasHoy, reload: reloadDepartures, hasMore: masSalidasHoy } = useTodayDepartures(preferredMunicipality, user?.id)
   const [refreshing, setRefreshing] = useState(false)
 
   // El conteo de "Sale en" de cada salida de hoy se recalcula en el render leyendo

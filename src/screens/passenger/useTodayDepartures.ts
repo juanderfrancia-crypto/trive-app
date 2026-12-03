@@ -15,7 +15,7 @@ const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'
 // Antes excluía las rutas donde el pasajero ya tenía una reserva — se quitó esa exclusión
 // (2026-11-02) para que se comporte igual que "Viajes ahora" (AvailableRidesScreen), que sí
 // deja ver y comprar más cupos en una ruta donde el pasajero ya reservó.
-export const useTodayDepartures = (municipality: string | null) => {
+export const useTodayDepartures = (municipality: string | null, currentUserId?: string | null) => {
   const [rides, setRides] = useState<AvailableRide[]>([])
   const [hasMore, setHasMore] = useState(false)
 
@@ -42,6 +42,12 @@ export const useTodayDepartures = (municipality: string | null) => {
     }
 
     let result = (data as AvailableRide[]) ?? []
+    // El servidor bloquea reservar tu propia ruta (reserve_seats) -- un
+    // conductor en modo pasajero no debe ver aquí su propia ruta aunque
+    // tenga cupos, igual que en AvailableRidesScreen.
+    if (currentUserId) {
+      result = result.filter((r) => r.driver_id !== currentUserId)
+    }
     if (municipality) {
       // Coincidencia por palabra completa, en el teléfono (evita que "Cali" encuentre "Calima"
       // sin depender de la sintaxis de filtros del servidor, que no se puede probar en vivo desde aquí).
@@ -52,7 +58,7 @@ export const useTodayDepartures = (municipality: string | null) => {
     result = sortByRelevance(result)
     setRides(result.slice(0, SALIDAS_MOSTRADAS))
     setHasMore(result.length > SALIDAS_MOSTRADAS)
-  }, [municipality])
+  }, [municipality, currentUserId])
 
   useFocusEffect(useCallback(() => { load() }, [load]))
 
