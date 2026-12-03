@@ -161,6 +161,9 @@ export default function AvailableOffersTab({ isDriver }: HubTabProps) {
           </View>
         </View>
 
+        {/* Sin botón de chat aquí a propósito: el chat solo se abre cuando el
+            pasajero acepta una oferta (antifraude, ver useNegotiationChat.ts) --
+            mostrarlo antes solo llevaba a una pantalla bloqueada sin salida. */}
         <View style={styles.buttonRow}>
           <TouchableOpacity
             style={[styles.btnPrimary, !!processing && styles.btnDisabled]}
@@ -172,19 +175,6 @@ export default function AvailableOffersTab({ isDriver }: HubTabProps) {
             ) : (
               <Text style={styles.btnPrimaryText}>Aceptar viaje</Text>
             )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.btnOutline, !!processing && styles.btnDisabled]}
-            onPress={() => navigation.navigate('NegotiationChat', {
-              requestId: item.id,
-              driverId: user?.id ?? '',
-              driverName: item.passenger_name ?? 'Pasajero',
-              otherUserId: item.passenger_id,
-            })}
-            disabled={!!processing}
-          >
-            <Text style={styles.btnOutlineText}>Chatear</Text>
           </TouchableOpacity>
         </View>
 
@@ -348,20 +338,6 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.size.sm,
     fontWeight: '800',
     color: COLORS.white,
-  },
-  btnOutline: {
-    flex: 1,
-    height: 42,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnOutlineText: {
-    fontSize: TYPOGRAPHY.size.sm,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   btnDisabled: { opacity: 0.6 },
   proposeLink: {

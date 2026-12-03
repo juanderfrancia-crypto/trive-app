@@ -293,20 +293,10 @@ export default function AirportRequestDetailsScreen() {
                   <Text style={styles.acceptBtnText}>Aceptar esta oferta</Text>
                 </TouchableOpacity>
 
+                {/* Sin botón de chat aquí a propósito: el chat solo se abre al
+                    aceptar esta oferta (antifraude, ver useNegotiationChat.ts) --
+                    mostrarlo antes solo llevaba a una pantalla bloqueada. */}
                 <View style={styles.offerActions}>
-                  <TouchableOpacity
-                    style={styles.chatBtn}
-                    onPress={() => navigation.navigate('NegotiationChat', {
-                      requestId,
-                      driverId: offer.driver_id,
-                      driverName: offer.driver_name || 'Conductor',
-                      otherUserId: offer.driver_id,
-                    })}
-                    activeOpacity={0.75}
-                  >
-                    <Icon name="MessageCircle" size={16} color={COLORS.primary} />
-                    <Text style={styles.chatBtnText}>Chatear</Text>
-                  </TouchableOpacity>
                   <TouchableOpacity style={styles.rejectBtn} onPress={() => handleRejectOffer(offer.id)} activeOpacity={0.75}>
                     <Text style={styles.rejectBtnText}>Rechazar</Text>
                   </TouchableOpacity>
@@ -440,18 +430,6 @@ const styles = StyleSheet.create({
   },
   acceptBtnText: { ...TYPOGRAPHY.bodySmall, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.white },
   offerActions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
-  chatBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 44,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-  },
-  chatBtnText: { ...TYPOGRAPHY.caption, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.primary },
   rejectBtn: {
     flex: 1,
     alignItems: 'center',
