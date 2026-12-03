@@ -18,6 +18,8 @@ import { supabase } from '../services/supabase'
 import CancellationPolicyCard from '../components/CancellationPolicyCard'
 import MiniMapPreview from '../components/MiniMapPreview'
 import RouteLineMap from '../components/RouteLineMap'
+import { resolveCustomPointCoords } from '../services/geocoding'
+import { withTimeout } from '../utils/withTimeout'
 
 const formatCOP = (n: number) => `$${Math.round(n).toLocaleString('es-CO')}`
 
@@ -318,9 +320,27 @@ export default function BookingScreen() {
     try {
       const pickupPoint = getPickupPoint()
       const isCustomPickup = pickupOption === 'custom'
-      const pickupCoords = getPickupCoords()
       const dropoffPoint = getDropoffPoint()
       const isCustomDropoff = dropoffOption === 'custom'
+
+      // Si el pasajero escribió el punto a mano (sin "Elegir en el mapa"),
+      // se intenta ubicarlo solo por texto dentro del municipio de
+      // origen/destino -- así el conductor ve un pin aproximado en su
+      // mini-mapa igual, en vez de solo el nombre escrito. Nunca bloquea la
+      // reserva si falla (sin señal, texto no encontrado, etc.).
+      // dropoff_point todavía no tiene columnas de coordenadas en la base
+      // (solo pickup_lat/pickup_lng existen hoy) -- darle el mismo respaldo
+      // necesitaría una migración aparte, fuera de este cambio.
+      let pickupCoords = getPickupCoords()
+      if (isCustomPickup && !pickupCoords) {
+        try {
+          const resolved = await withTimeout(resolveCustomPointCoords(pickupPoint, selectedRoute.origin), 8000)
+          if (resolved) pickupCoords = resolved
+        } catch {
+          // sigue sin coordenadas, solo el texto
+        }
+      }
+
       let bookingIds = pendingBookingIds
 
       if (bookingIds.length > 0) {

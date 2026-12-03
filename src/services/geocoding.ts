@@ -119,7 +119,7 @@ export async function getRouteGeometry(points: [number, number][]): Promise<GeoJ
  * cae administrativamente en el municipio esperado, se descarta y se usa el
  * centro, igual que si no se hubiera encontrado nada.
  */
-async function geocodeBounded(
+export async function geocodeBounded(
   pointText: string,
   municipalityName: string,
   center: [number, number]
@@ -156,6 +156,31 @@ async function geocodeBounded(
     return [resLng, resLat]
   } catch (e) {
     if (__DEV__) console.warn('geocodeBounded falló:', pointText, e)
+    return null
+  }
+}
+
+/**
+ * Ubica un punto de recogida/llegada personalizado (texto libre, ej. "Ciudad
+ * del Sur") dentro de un municipio ya conocido (el origen/destino de la
+ * ruta) -- para que el conductor vea un pin aproximado en su mini-mapa
+ * incluso si el pasajero no usó "Elegir en el mapa" al reservar. Nunca
+ * bloquea la reserva: null si falla cualquier paso (sin señal, texto no
+ * encontrado, etc.) y la reserva sigue solo con el texto, como ya pasaba
+ * antes de esto.
+ */
+export async function resolveCustomPointCoords(
+  pointText: string,
+  municipalityName: string
+): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const center = await geocodeMunicipality(municipalityName)
+    if (!center) return null
+    const point = await geocodeBounded(pointText, municipalityName, center)
+    if (!point) return null
+    const [lng, lat] = point
+    return { lat, lng }
+  } catch {
     return null
   }
 }
