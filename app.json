@@ -28,7 +28,7 @@
       ],
       "package": "com.trivesoft.app",
       "googleServicesFile": "$GOOGLE_SERVICES_JSON",
-      "versionCode": 20
+      "versionCode": 21
     },
     "web": {
       "favicon": "./assets/logo.png"
