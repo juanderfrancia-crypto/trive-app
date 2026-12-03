@@ -122,45 +122,59 @@ const FAQ_DATA: FAQItem[] = [
   },
   {
     id: '16',
-    category: 'Aeropuerto',
-    question: '¿Qué son los viajes al aeropuerto?',
+    category: 'Viaje personalizado',
+    question: '¿Qué son los viajes personalizados?',
     answer:
-      'Los viajes al aeropuerto son una modalidad personalizada de Trive donde un pasajero publica su solicitud de transporte hacia un aeropuerto colombiano (origen, destino, fecha/hora de vuelo, número de personas y precio ofrecido) y los conductores verificados pueden aceptarla. Es ideal para llegar puntual a tu vuelo con un conductor de confianza.',
+      'Son solicitudes de transporte a un destino específico, en vez de reservar un puesto en una ruta ya publicada. Hay dos modalidades: "Aeropuerto" (a uno de los principales aeropuertos de Colombia) y "Otro destino" (a cualquier otro lugar que describas). En ambas, publicas origen, destino, fecha/hora, número de personas y el precio que ofreces, y los conductores verificados pueden aceptarla o proponerte otro precio.',
   },
   {
     id: '17',
-    category: 'Aeropuerto',
-    question: '¿Cómo publico una solicitud de viaje al aeropuerto?',
+    category: 'Viaje personalizado',
+    question: '¿Cómo publico una solicitud de viaje personalizado?',
     answer:
-      'En la pantalla principal toca "¿Vas a otro lugar? Pide un viaje a donde quieras". Ingresa tu punto de origen, selecciona el aeropuerto de destino (o describe tu destino), elige la fecha y hora de salida, el número de personas y el precio que ofreces pagar. Toca "Publicar solicitud" y los conductores disponibles podrán verla y aceptarla. Recibirás una notificación cuando un conductor acepte tu viaje.',
+      'En la pantalla principal toca "¿Vas a otro lugar? Pide un viaje a donde quieras". Elige "Aeropuerto" u "Otro destino" según a dónde vayas, escribe tu origen y tu destino, la fecha y hora, el número de personas y el precio que ofreces pagar. Puedes tocar "Elegir en el mapa" en origen o destino para marcar el punto exacto -- si no lo haces, Trive intenta ubicar igual el lugar que escribiste, así que normalmente no es necesario. Toca "Publicar solicitud" y los conductores disponibles podrán verla y aceptarla. Recibirás una notificación cuando un conductor acepte tu viaje.',
   },
   {
     id: '18',
-    category: 'Aeropuerto',
-    question: '¿Cómo acepto una solicitud de aeropuerto como conductor?',
+    category: 'Viaje personalizado',
+    question: '¿Cómo acepto una solicitud personalizada como conductor?',
     answer:
-      'En tu inicio de conductor toca "Solicitudes de viaje". Verás las solicitudes activas con origen, destino, fecha y precio ofrecido. Toca "Aceptar" en la solicitud que te interese y confirma. Se descontará de tu billetera Trive el 10% del precio acordado (mínimo $3.000, máximo $25.000) como costo de intermediación. El pasajero recibirá una notificación de que aceptaste y ambos podrán coordinar los detalles del recorrido.',
+      'En tu inicio de conductor toca "Solicitudes de viaje". Verás las solicitudes activas con origen, destino, fecha y precio ofrecido. Toca "Aceptar" en la solicitud que te interese y confirma, o "Proponer otro precio" si prefieres cobrar otro valor. Se descontará de tu billetera Trive el 10% del precio acordado (mínimo $3.000, máximo $25.000) como costo de intermediación. El pasajero recibirá una notificación de que aceptaste y podrán coordinar por el chat del viaje.',
   },
   {
     id: '19',
-    category: 'Aeropuerto',
-    question: '¿Por qué se descuenta una comisión al conductor en viajes personalizados/aeropuerto?',
+    category: 'Viaje personalizado',
+    question: '¿Por qué se descuenta una comisión al conductor en viajes personalizados?',
     answer:
       'Es el costo de intermediación tecnológica que Trive cobra al conductor al aceptar una solicitud: el 10% del precio acordado del viaje, con un mínimo de $3.000 y un máximo de $25.000. Este modelo es distinto al de las rutas regulares (que cobran entre $2.500 y $20.000 por publicación, no por viaje) y no es una comisión sobre el precio del trayecto que ve el pasajero: lo que el pasajero paga es para el conductor. Si el pasajero cancela antes de que inicie el viaje, esa comisión vuelve a tu saldo. Asegúrate de tener saldo suficiente antes de aceptar.',
   },
   {
     id: '20',
-    category: 'Aeropuerto',
+    category: 'Viaje personalizado',
     question: '¿Qué aeropuertos están disponibles?',
     answer:
-      'Están disponibles los 30 principales aeropuertos de Colombia, incluyendo El Dorado (Bogotá), José María Córdova (Medellín), Alfonso Bonilla Aragón (Cali), Rafael Núñez (Cartagena), Ernesto Cortissoz (Barranquilla) y muchos más. Al escribir el nombre de la ciudad o el código IATA, verás las sugerencias automáticamente.',
+      'Están disponibles los 30 principales aeropuertos de Colombia, incluyendo El Dorado (Bogotá), José María Córdova (Medellín), Alfonso Bonilla Aragón (Cali), Rafael Núñez (Cartagena), Ernesto Cortissoz (Barranquilla) y muchos más. Al escribir el nombre de la ciudad o el código IATA, verás las sugerencias automáticamente. Si tu destino no es un aeropuerto, usa la opción "Otro destino" y descríbelo con texto libre.',
   },
   {
     id: '21',
-    category: 'Aeropuerto',
+    category: 'Viaje personalizado',
     question: '¿El conductor puede proponerme un precio distinto al que ofrecí?',
     answer:
       'Sí. En vez de aceptar directamente, el conductor puede proponerte otro valor. Verás su propuesta en tu solicitud, en "Ver ofertas", y puedes aceptarla o rechazarla. Si la rechazas, tu solicitud sigue disponible para que otros conductores la vean y la oferten. El viaje solo queda confirmado cuando aceptas una oferta (la tuya o la de un conductor).',
+  },
+  {
+    id: '22',
+    category: 'Viaje personalizado',
+    question: '¿Puedo ver en tiempo real dónde está mi conductor (o mi pasajero)?',
+    answer:
+      'Solo en viajes personalizados (aeropuerto u otro destino), y solo mientras el viaje está aceptado o en curso: toca "Ver mapa en vivo" para ver la posición real del conductor, actualizada cada pocos segundos. Si el conductor pierde señal o cierra la app, el punto se pone gris con la hora de la última actualización, para que nunca confundas una posición vieja con una actual. Esto no aplica a las rutas normales (publicadas en "Mi panel" o reservadas en "Viajes"): ahí el mapa muestra un avance estimado según la hora de salida y llegada, no la ubicación real del conductor.',
+  },
+  {
+    id: '23',
+    category: 'Viaje personalizado',
+    question: '¿Cómo llamo al conductor o al pasajero de un viaje personalizado?',
+    answer:
+      'Toca el ícono de llamada en la pantalla del viaje o del chat. Esto abre el marcador de llamadas de tu celular con el número de la otra persona ya cargado -- la llamada se hace por tu plan normal, Trive no intermedia ni graba la llamada. Solo puedes llamar una vez el viaje está aceptado.',
   },
 ]
 
