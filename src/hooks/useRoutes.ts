@@ -329,7 +329,7 @@ export const useRoutes = () => {
     }
   }, []);
 
-  // El cobro (entre $2.500 y $20.000 según precio_por_cupo x cupos) y la creación
+  // El cobro (desde $2.500 según precio_por_cupo x cupos, sin techo) y la creación
   // de la ruta ocurren en una sola transacción del servidor (publish_route). El
   // servidor toma conductor, vehículo y saldo de la sesión; el cliente solo envía
   // los datos del viaje.

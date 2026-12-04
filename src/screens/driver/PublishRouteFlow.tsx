@@ -724,7 +724,7 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
           <TouchableOpacity
             onPress={() => AppAlert.info({
               title: '¿Cómo se calcula?',
-              message: 'Es el 7,8% del valor total de tu ruta (precio por cupo × cupos), con un mínimo de $2.500 y un máximo de $20.000. Se cobra una sola vez al publicar, sin importar cuántos pasajeros reserven.',
+              message: 'Es el 7,8% del valor total de tu ruta (precio por cupo × cupos), con un mínimo de $2.500. Se cobra una sola vez al publicar, sin importar cuántos pasajeros reserven.',
             })}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >

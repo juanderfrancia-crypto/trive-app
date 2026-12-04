@@ -129,7 +129,7 @@ export default function DriverProfileView(p: DriverProfileViewProps) {
         <View style={styles.walletText}>
           <Text style={styles.walletLabel}>Saldo de tu billetera</Text>
           <Text style={styles.walletValue}>${(p.user?.balance ?? 0).toLocaleString('es-CO')}</Text>
-          <Text style={styles.walletHint}>Cada ruta que publicas cuesta entre $2.500 y $20.000, según su valor.</Text>
+          <Text style={styles.walletHint}>Cada ruta que publicas cuesta desde $2.500, según su valor.</Text>
           <TouchableOpacity style={styles.walletBtn} onPress={p.onOpenWallet} activeOpacity={0.85}>
             <Text style={styles.walletBtnText}>Ver billetera</Text>
           </TouchableOpacity>

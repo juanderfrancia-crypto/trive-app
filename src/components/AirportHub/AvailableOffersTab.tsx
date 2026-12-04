@@ -150,7 +150,7 @@ export default function AvailableOffersTab({ isDriver }: HubTabProps) {
               <TouchableOpacity
                 onPress={() => AppAlert.info({
                   title: '¿Cómo se calcula?',
-                  message: 'Es el 10% del precio acordado con el pasajero, con un mínimo de $3.000 y un máximo de $25.000. Se cobra al aceptar el viaje y se devuelve a tu saldo si el pasajero cancela antes de iniciarlo.',
+                  message: 'Es el 10% del precio acordado con el pasajero, con un mínimo de $3.000. Se cobra al aceptar el viaje y se devuelve a tu saldo si el pasajero cancela antes de iniciarlo.',
                 })}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
