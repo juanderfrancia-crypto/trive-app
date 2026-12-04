@@ -10,7 +10,7 @@ import { useAppStore } from '../store/useAppStore'
 import { supabase } from '../services/supabase'
 import Icon, { type IconName } from '../components/Icon'
 import KeyboardAvoidingScreen from '../components/KeyboardAvoidingScreen'
-import { ROUTE_FEE_MIN, ROUTE_FEE_MAX } from '../utils/platformFees'
+import { ROUTE_FEE_MIN } from '../utils/platformFees'
 import { parseServerDate } from '../utils/serverDate'
 import { showSuccess, showError, showWarning } from '../utils/showError'
 
@@ -236,7 +236,7 @@ export default function WalletScreen() {
             <View style={s.infoText}>
               <Text style={s.infoTitle}>Comisión por viaje publicado</Text>
               <Text style={s.infoSub}>
-                Se descuentan entre {`$${ROUTE_FEE_MIN.toLocaleString('es-CO')}`} y {`$${ROUTE_FEE_MAX.toLocaleString('es-CO')}`} de tu saldo al publicar una ruta, según el precio y los cupos.
+                Se descuentan desde {`$${ROUTE_FEE_MIN.toLocaleString('es-CO')}`} de tu saldo al publicar una ruta, según el precio y los cupos.
                 Si cancelas antes de pulsar "Salir" y la ruta no tiene reservas confirmadas, se devuelve a tu saldo.
               </Text>
             </View>

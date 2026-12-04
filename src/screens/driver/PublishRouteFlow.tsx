@@ -14,7 +14,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { supabase } from '../../services/supabase'
 import { insertNotificationForUser } from '../../services/notificationInsert'
 import { showSuccess } from '../../utils/showError'
-import { calculateRouteFee, ROUTE_FEE_MIN, ROUTE_FEE_MAX } from '../../utils/platformFees'
+import { calculateRouteFee, ROUTE_FEE_MIN } from '../../utils/platformFees'
 import { withTimeout } from '../../utils/withTimeout'
 import { computeRouteGeometryForMunicipalities } from '../../services/geocoding'
 
@@ -441,7 +441,7 @@ export default function PublishRouteFlow({ onExit, onOpenPanel, onOpenHome, onOp
         <View style={styles.card}>
           <Text style={styles.rowTitle}>Saldo para publicar</Text>
           <Text style={styles.rowSub}>
-            {`Necesitas entre ${fmtMoney(ROUTE_FEE_MIN)} y ${fmtMoney(ROUTE_FEE_MAX)} según tu ruta · tienes ${fmtMoney(balance)}`}
+            {`Necesitas desde ${fmtMoney(ROUTE_FEE_MIN)} según tu ruta · tienes ${fmtMoney(balance)}`}
           </Text>
         </View>
       </View>
