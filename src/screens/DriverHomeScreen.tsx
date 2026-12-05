@@ -15,6 +15,18 @@ import { useDriverTodayRoutes } from './driver/useDriverTodayRoutes'
 import { formatHoraPartes } from './passenger/passengerFormat'
 import PublishSheet from '../components/driver/PublishSheet'
 import { useCreateRouteGate } from '../hooks/useCreateRouteGate'
+import FeedPromoCard from '../components/FeedPromoCard'
+import { ROUTE_FEE_MIN } from '../utils/platformFees'
+
+type HomeNudge = 'verification' | 'recharge' | 'referral' | null
+
+// Mismos 5 documentos requeridos que driverApproval.ts (antecedentes se quitó
+// como requisito el 2026-11-19). No se reusa hasAllDocumentsApproved() aquí
+// a propósito: esa función trata 'verifying' (ya subido, esperando revisión
+// del admin) igual que "pendiente", y mostraría "sube tu documento" a un
+// conductor que YA lo subió -- copy falsa y confusa. El nudge solo debe
+// disparar si de verdad falta subir algo (nunca se subió) o fue rechazado.
+const REQUIRED_DRIVER_DOCS = ['cedula', 'licencia', 'tarjeta_propiedad', 'soat', 'tecnomecanica']
 
 const getGreeting = () => {
   const h = new Date().getHours()
@@ -32,6 +44,7 @@ export default function DriverHomeScreen() {
   const [pendingAirportCount, setPendingAirportCount] = useState(0)
   const [showPublishMenu, setShowPublishMenu] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [nudge, setNudge] = useState<HomeNudge>(null)
   const { payments: pendingPayments, reload: reloadPayments } = useDriverPayments(user?.id)
   const { routes: todayRoutes, reload: reloadTodayRoutes } = useDriverTodayRoutes(user?.id)
   const pendingPaymentsCount = pendingPayments.length
@@ -52,12 +65,46 @@ export default function DriverHomeScreen() {
     setPendingAirportCount(error ? 0 : (data ?? 0))
   }, [user?.id])
 
+  // Una sola tarjeta de nudge a la vez (nunca 3 apiladas) -- la que más urge
+  // primero: sin documentos al día bloquea publicar en cualquier momento, sin
+  // saldo bloquea la próxima ruta concreta, referidos es solo informativo.
+  // Ver artifact de diseño aprobado: https://claude.ai/artifact/GMFa2fXN2fmeAMB4UTRkL6
+  const loadNudge = useCallback(async () => {
+    if (!user?.id) {
+      setNudge(null)
+      return
+    }
+
+    const { data: docs } = await supabase
+      .from('driver_documents')
+      .select('document_type, status')
+      .eq('driver_id', user.id)
+    const statusByType = new Map((docs ?? []).map((d) => [d.document_type, d.status]))
+    const needsDocumentAction = REQUIRED_DRIVER_DOCS.some((type) => {
+      const status = statusByType.get(type)
+      return !status || status === 'rejected'
+    })
+    if (needsDocumentAction) {
+      setNudge('verification')
+      return
+    }
+
+    if ((user.balance ?? 0) < ROUTE_FEE_MIN) {
+      setNudge('recharge')
+      return
+    }
+
+    const { data: referrals } = await supabase.rpc('get_my_referrals')
+    setNudge(!referrals || referrals.length === 0 ? 'referral' : null)
+  }, [user?.id, user?.balance])
+
   useFocusEffect(
     useCallback(() => {
       loadAirportCount()
       reloadPayments()
+      loadNudge()
       if (user?.id) fetchProfile(user.id)
-    }, [loadAirportCount, reloadPayments, fetchProfile, user?.id])
+    }, [loadAirportCount, reloadPayments, loadNudge, fetchProfile, user?.id])
   )
 
   const handleRefresh = async () => {
@@ -66,6 +113,7 @@ export default function DriverHomeScreen() {
       loadAirportCount(),
       reloadPayments(),
       reloadTodayRoutes(),
+      loadNudge(),
       user?.id ? fetchProfile(user.id) : Promise.resolve(),
     ])
     setRefreshing(false)
@@ -147,6 +195,54 @@ export default function DriverHomeScreen() {
                 </TouchableOpacity>
               )
             })}
+          </View>
+        )}
+
+        {nudge === 'verification' && (
+          <View style={styles.nudgeWrap}>
+            <FeedPromoCard
+              variant="action"
+              icon="FileText"
+              title="Te falta un documento por subir"
+              subtitle="Complétalos para que nada te bloquee al publicar"
+              ctaLabel="Subir documento"
+              onPress={() => navigation.navigate('DriverDocuments' as never)}
+            />
+          </View>
+        )}
+        {nudge === 'recharge' && (
+          <View style={styles.nudgeWrap}>
+            <FeedPromoCard
+              variant="action"
+              icon="Wallet"
+              title="Te falta saldo para publicar"
+              subtitle={`Necesitas al menos $${ROUTE_FEE_MIN.toLocaleString('es-CO')} para tu próxima ruta`}
+              ctaLabel="Recargar ahora"
+              onPress={() => navigation.navigate('Wallet' as never)}
+            >
+              <View style={styles.nudgeChipsRow}>
+                <View style={styles.nudgeChip}>
+                  <Text style={styles.nudgeChipValue}>$20.000</Text>
+                  <Text style={styles.nudgeChipTag}>Para tu día</Text>
+                </View>
+                <View style={styles.nudgeChip}>
+                  <Text style={styles.nudgeChipValue}>$40.000</Text>
+                  <Text style={styles.nudgeChipTag}>Recomendado</Text>
+                </View>
+              </View>
+            </FeedPromoCard>
+          </View>
+        )}
+        {nudge === 'referral' && (
+          <View style={styles.nudgeWrap}>
+            <FeedPromoCard
+              variant="info"
+              icon="Users"
+              title="Invita a un conductor y gana $2.500"
+              subtitle="Tu código ya está listo para compartir"
+              ctaLabel="Compartir código"
+              onPress={() => navigation.navigate('Referral' as never)}
+            />
           </View>
         )}
 
@@ -298,6 +394,12 @@ const styles = StyleSheet.create({
   rideRoute: { fontSize: 15, fontWeight: '700', color: COLORS.textPrimary },
   rideSeats: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
   rideChevron: { alignSelf: 'center', marginRight: SPACING.md },
+
+  nudgeWrap: { marginTop: SPACING.lg },
+  nudgeChipsRow: { flexDirection: 'row', gap: SPACING.sm },
+  nudgeChip: { flex: 1, backgroundColor: COLORS.white, borderRadius: RADIUS.md, padding: SPACING.sm + 2, alignItems: 'center' },
+  nudgeChipValue: { fontSize: 15, fontWeight: '800', color: COLORS.textPrimary },
+  nudgeChipTag: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
 
   walletCard: {
     shadowColor: COLORS.primary,

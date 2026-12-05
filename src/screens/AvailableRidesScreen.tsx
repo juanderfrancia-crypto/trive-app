@@ -18,6 +18,7 @@ import { useFavoriteRoutes } from '../hooks/useFavoriteRoutes'
 import { showSuccess } from '../utils/showError'
 import { sortByRelevance } from '../utils/rideRelevance'
 import { matchesQuery } from '../utils/textMatch'
+import FeedPromoCard from '../components/FeedPromoCard'
 
 // Reserva2: elegir conductor. Llega con origen, destino y pasajeros (búsqueda)
 // o solo con municipio (Viajes ahora desde Inicio).
@@ -270,6 +271,18 @@ export default function AvailableRidesScreen() {
       <TouchableOpacity style={styles.secondaryBtn} onPress={onRefresh}>
         <Text style={styles.secondaryBtnText}>Actualizar</Text>
       </TouchableOpacity>
+      {isSearch && (
+        <View style={styles.discoverNudge}>
+          <FeedPromoCard
+            variant="info"
+            icon="MapPin"
+            title="Pide un viaje personalizado"
+            subtitle="Publica lo que necesitas y un conductor disponible te hace una propuesta"
+            ctaLabel="Crear solicitud"
+            onPress={() => navigation.navigate('AirportRequest' as never)}
+          />
+        </View>
+      )}
     </View>
   )
 
@@ -536,6 +549,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   secondaryBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
+  discoverNudge: { width: '100%', marginTop: SPACING.xl },
 
   footer: { paddingHorizontal: SPACING.xl, paddingBottom: SPACING.lg, paddingTop: SPACING.sm },
   cta: { height: 54, borderRadius: 16, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
