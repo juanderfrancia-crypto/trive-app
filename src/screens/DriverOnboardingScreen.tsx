@@ -126,7 +126,7 @@ export default function DriverOnboardingScreen() {
           </View>
           <View style={s.commissionInfo}>
             <Text style={s.commissionTitle}>Comisión por publicación</Text>
-            <Text style={s.commissionDesc}>Se descuentan desde <Text style={s.commissionAmount}>$2.500</Text> de tu billetera cada vez que publicas un viaje, según el valor de la ruta.</Text>
+            <Text style={s.commissionDesc}>Se descuenta el <Text style={s.commissionAmount}>7,8%</Text> del valor de tu ruta (mínimo <Text style={s.commissionAmount}>$2.500</Text>) de tu billetera cada vez que publicas un viaje.</Text>
           </View>
         </View>
 

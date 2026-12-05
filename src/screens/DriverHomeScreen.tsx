@@ -153,7 +153,7 @@ export default function DriverHomeScreen() {
         <View style={styles.walletCard}>
           <Text style={styles.walletLabel}>Saldo para publicar</Text>
           <Text style={styles.walletValue}>${balance}</Text>
-          <Text style={styles.walletHint}>Cada ruta que publicas cuesta desde $2.500, según su valor.</Text>
+          <Text style={styles.walletHint}>Cada ruta que publicas cuesta el 7,8% de su valor, con un mínimo de $2.500.</Text>
           <TouchableOpacity
             style={styles.walletBtn}
             onPress={() => navigation.navigate('Wallet' as never)}

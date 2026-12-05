@@ -236,7 +236,7 @@ export default function WalletScreen() {
             <View style={s.infoText}>
               <Text style={s.infoTitle}>Comisión por viaje publicado</Text>
               <Text style={s.infoSub}>
-                Se descuentan desde {`$${ROUTE_FEE_MIN.toLocaleString('es-CO')}`} de tu saldo al publicar una ruta, según el precio y los cupos.
+                Se descuenta el 7,8% del valor total de tu ruta de tu saldo al publicar (mínimo {`$${ROUTE_FEE_MIN.toLocaleString('es-CO')}`}).
                 Si cancelas antes de pulsar "Salir" y la ruta no tiene reservas confirmadas, se devuelve a tu saldo.
               </Text>
             </View>

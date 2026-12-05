@@ -49,7 +49,7 @@ export default function AboutTriveScreen() {
 
         <Card title="¿Cómo funciona?">
           <Text style={styles.body}>
-            El conductor publica su ruta con origen, destino, hora y precio por puesto. El pasajero la encuentra, reserva y acuerda el pago directamente con el conductor (efectivo, Nequi, Daviplata o Bre-B). Por cada publicación, Trive cobra al conductor una tarifa de intermediación desde $2.500, según el valor total de la ruta.
+            El conductor publica su ruta con origen, destino, hora y precio por puesto. El pasajero la encuentra, reserva y acuerda el pago directamente con el conductor (efectivo, Nequi, Daviplata o Bre-B). Por cada publicación, Trive cobra al conductor el 7,8% del valor total de la ruta como tarifa de intermediación, con un mínimo de $2.500.
           </Text>
         </Card>
 

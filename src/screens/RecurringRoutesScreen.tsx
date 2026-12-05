@@ -23,7 +23,7 @@ import {
   fmtMoney,
   toLocalISO,
 } from './driver/PublishRouteFlow'
-import { calculateRouteFee, ROUTE_FEE_MIN } from '../utils/platformFees'
+import { calculateRouteFee } from '../utils/platformFees'
 import { computeRouteGeometryForMunicipalities } from '../services/geocoding'
 import { withTimeout } from '../utils/withTimeout'
 
@@ -414,7 +414,7 @@ export default function RecurringRoutesScreen() {
           Saldo: <Text style={styles.balanceStrong}>{fmtMoney(user?.balance ?? 0)}</Text>
         </Text>
         <View style={styles.costPill}>
-          <Text style={styles.costPillText}>Publicar desde {fmtMoney(ROUTE_FEE_MIN)}</Text>
+          <Text style={styles.costPillText}>Publicar: 7,8%</Text>
         </View>
       </View>
 

@@ -69,7 +69,7 @@ const FAQ_DATA: FAQItem[] = [
     category: 'Conductores',
     question: '¿Cuánto dinero puedo ganar?',
     answer:
-      'Depende de tus rutas, la demanda y el precio que establezcas por asiento. Cada vez que publicas un viaje se descuenta desde $2.500 de tu billetera Trive, según el valor total de la ruta. Si cancelas antes de pulsar "Salir" y no tienes reservas confirmadas, esa tarifa vuelve a tu saldo. Si ya tienes reservas, o si la ruta sale, no hay devolución. El dinero que cobras a los pasajeros lo recibes tú directamente.',
+      'Depende de tus rutas, la demanda y el precio que establezcas por asiento. Cada vez que publicas un viaje se descuenta el 7,8% del valor total de la ruta de tu billetera Trive (mínimo $2.500). Si cancelas antes de pulsar "Salir" y no tienes reservas confirmadas, esa tarifa vuelve a tu saldo. Si ya tienes reservas, o si la ruta sale, no hay devolución. El dinero que cobras a los pasajeros lo recibes tú directamente.',
   },
   {
     id: '9',
@@ -104,7 +104,7 @@ const FAQ_DATA: FAQItem[] = [
     category: 'Conductores',
     question: '¿Cómo funciona la billetera de conductor?',
     answer:
-      'La billetera virtual de Trive almacena el saldo que usas para publicar rutas. Cada publicación descuenta automáticamente desde $2.500, según el valor de la ruta. Puedes recargar saldo desde la sección "Billetera" en tu perfil. Los créditos del programa de referidos también se acreditan aquí.',
+      'La billetera virtual de Trive almacena el saldo que usas para publicar rutas. Cada publicación descuenta automáticamente el 7,8% del valor de la ruta (mínimo $2.500). Puedes recargar saldo desde la sección "Billetera" en tu perfil. Los créditos del programa de referidos también se acreditan aquí.',
   },
   {
     id: '14',
@@ -146,7 +146,7 @@ const FAQ_DATA: FAQItem[] = [
     category: 'Viaje personalizado',
     question: '¿Por qué se descuenta una comisión al conductor en viajes personalizados?',
     answer:
-      'Es el costo de intermediación tecnológica que Trive cobra al conductor al aceptar una solicitud: el 10% del precio acordado del viaje, con un mínimo de $3.000. Este modelo es distinto al de las rutas regulares (que cobran desde $2.500 por publicación, no por viaje) y no es una comisión sobre el precio del trayecto que ve el pasajero: lo que el pasajero paga es para el conductor. Si el pasajero cancela antes de que inicie el viaje, esa comisión vuelve a tu saldo. Asegúrate de tener saldo suficiente antes de aceptar.',
+      'Es el costo de intermediación tecnológica que Trive cobra al conductor al aceptar una solicitud: el 10% del precio acordado del viaje, con un mínimo de $3.000. Este modelo es distinto al de las rutas regulares (que cobran el 7,8% por publicación, mínimo $2.500, no por viaje) y no es una comisión sobre el precio del trayecto que ve el pasajero: lo que el pasajero paga es para el conductor. Si el pasajero cancela antes de que inicie el viaje, esa comisión vuelve a tu saldo. Asegúrate de tener saldo suficiente antes de aceptar.',
   },
   {
     id: '20',
