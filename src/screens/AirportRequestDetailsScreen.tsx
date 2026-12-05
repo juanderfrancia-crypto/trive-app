@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../components/AppText'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRoute, useNavigation } from '@react-navigation/native'
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../theme/theme'
 import { useAirportNegotiation } from '../hooks/useAirportNegotiation'
@@ -17,7 +17,6 @@ import Illustration from '../components/illustrations/Illustration'
 export default function AirportRequestDetailsScreen() {
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
-  const insets = useSafeAreaInsets()
   const { requestId } = route.params || {}
 
   const {
@@ -153,7 +152,7 @@ export default function AirportRequestDetailsScreen() {
   )
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.7}>
           <Icon name="ChevronLeft" size={24} color={COLORS.textPrimary} />
@@ -164,10 +163,7 @@ export default function AirportRequestDetailsScreen() {
         </View>
       </View>
 
-      <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: SPACING.lg + insets.bottom }]}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={[styles.flatCard, styles.section, styles.cardContent]}>
           <View style={styles.routeRows}>
             <View style={styles.routeRow}>
@@ -310,7 +306,7 @@ export default function AirportRequestDetailsScreen() {
           </View>
         ) : (
           <View style={styles.emptyState}>
-            <Illustration name="theSearch" width={130} />
+            <Illustration name="theSearch" width={100} />
             <Text style={styles.emptyTitle}>Sin propuestas aún</Text>
             <Text style={styles.emptyText}>Los conductores verán tu solicitud y podrán hacer propuestas</Text>
           </View>
