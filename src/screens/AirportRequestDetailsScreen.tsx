@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../components/AppText'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRoute, useNavigation } from '@react-navigation/native'
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../theme/theme'
 import { useAirportNegotiation } from '../hooks/useAirportNegotiation'
@@ -17,6 +17,7 @@ import Illustration from '../components/illustrations/Illustration'
 export default function AirportRequestDetailsScreen() {
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
+  const insets = useSafeAreaInsets()
   const { requestId } = route.params || {}
 
   const {
@@ -163,7 +164,10 @@ export default function AirportRequestDetailsScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: SPACING.lg + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={[styles.flatCard, styles.section, styles.cardContent]}>
           <View style={styles.routeRows}>
             <View style={styles.routeRow}>
