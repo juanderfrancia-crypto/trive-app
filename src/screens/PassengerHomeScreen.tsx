@@ -629,7 +629,7 @@ const styles = StyleSheet.create({
   // nuevo, se reparte el ancho que ya existía (ver project_filtro_cupos_dia_home).
   bottomRow: {
     marginTop: SPACING.md, marginHorizontal: -10, marginBottom: -SPACING.md,
-    height: 60, flexDirection: 'row',
+    height: 48, flexDirection: 'row',
   },
   stepperInline: {
     flexDirection: 'row', alignItems: 'center', gap: SPACING.sm,
