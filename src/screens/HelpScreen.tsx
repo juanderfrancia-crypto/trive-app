@@ -132,7 +132,7 @@ const FAQ_DATA: FAQItem[] = [
     category: 'Viaje personalizado',
     question: '¿Cómo publico una solicitud de viaje personalizado?',
     answer:
-      'En la pantalla principal toca "¿No encontraste tu ruta? Pide un viaje a tu medida". Elige "Aeropuerto" u "Otro destino" según a dónde vayas, escribe tu origen y tu destino, la fecha y hora, el número de personas y el precio que ofreces pagar. Puedes tocar "Elegir en el mapa" en origen o destino para marcar el punto exacto -- si no lo haces, Trive intenta ubicar igual el lugar que escribiste, así que normalmente no es necesario. Toca "Publicar solicitud" y los conductores disponibles podrán verla y aceptarla. Recibirás una notificación cuando un conductor acepte tu viaje.',
+      'En la pantalla principal toca "¿No está tu ruta? Pide un viaje a tu medida". Elige "Aeropuerto" u "Otro destino" según a dónde vayas, escribe tu origen y tu destino, la fecha y hora, el número de personas y el precio que ofreces pagar. Puedes tocar "Elegir en el mapa" en origen o destino para marcar el punto exacto -- si no lo haces, Trive intenta ubicar igual el lugar que escribiste, así que normalmente no es necesario. Toca "Publicar solicitud" y los conductores disponibles podrán verla y aceptarla. Recibirás una notificación cuando un conductor acepte tu viaje.',
   },
   {
     id: '18',
