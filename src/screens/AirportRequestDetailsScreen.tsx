@@ -205,7 +205,7 @@ export default function AirportRequestDetailsScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.body}>
         {!isCancelled && !acceptedOffer && (
           <View style={styles.activityRow}>
             <Animated.View style={[styles.activityDot, { opacity: pulseAnim }]} />
@@ -301,85 +301,92 @@ export default function AirportRequestDetailsScreen() {
           </View>
         </View>
 
-        {isCancelled ? null : acceptedOffer ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Viaje confirmado</Text>
-            <View style={[styles.flatCard, styles.cardContent, { borderColor: COLORS.primary }]}>
-              <View style={styles.driverRow}>
-                {renderAvatar(acceptedOffer.driver_name, acceptedOffer.driver_avatar_url)}
-                <View style={styles.driverInfo}>
-                  <Text style={styles.driverName} numberOfLines={1}>{acceptedOffer.driver_name}</Text>
-                  {renderRating(acceptedOffer.driver_rating)}
+        <View style={styles.middleArea}>
+          {isCancelled ? null : acceptedOffer ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Viaje confirmado</Text>
+              <View style={[styles.flatCard, styles.cardContent, { borderColor: COLORS.primary }]}>
+                <View style={styles.driverRow}>
+                  {renderAvatar(acceptedOffer.driver_name, acceptedOffer.driver_avatar_url)}
+                  <View style={styles.driverInfo}>
+                    <Text style={styles.driverName} numberOfLines={1}>{acceptedOffer.driver_name}</Text>
+                    {renderRating(acceptedOffer.driver_rating)}
+                  </View>
                 </View>
+                <View style={styles.divider} />
+                <View style={styles.acceptedPrice}>
+                  <Text style={styles.priceLabel}>Precio acordado</Text>
+                  <Text style={[styles.priceValue, styles.successText]}>
+                    ${(acceptedOffer.proposed_price || request.offered_price).toLocaleString('es-CO')}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.mapLiveBtn}
+                  onPress={() => navigation.navigate('AirportTripStatus', {
+                    requestId: request.id,
+                    otherUserName: acceptedOffer.driver_name,
+                    otherUserAvatar: acceptedOffer.driver_avatar_url,
+                    otherUserId: acceptedOffer.driver_id,
+                  })}
+                  activeOpacity={0.85}
+                >
+                  <Icon name="MapPin" size={16} color={COLORS.white} />
+                  <Text style={styles.mapLiveBtnText}>Ver mapa en vivo</Text>
+                </TouchableOpacity>
               </View>
-              <View style={styles.divider} />
-              <View style={styles.acceptedPrice}>
-                <Text style={styles.priceLabel}>Precio acordado</Text>
-                <Text style={[styles.priceValue, styles.successText]}>
-                  ${(acceptedOffer.proposed_price || request.offered_price).toLocaleString('es-CO')}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.mapLiveBtn}
-                onPress={() => navigation.navigate('AirportTripStatus', {
-                  requestId: request.id,
-                  otherUserName: acceptedOffer.driver_name,
-                  otherUserAvatar: acceptedOffer.driver_avatar_url,
-                  otherUserId: acceptedOffer.driver_id,
-                })}
-                activeOpacity={0.85}
-              >
-                <Icon name="MapPin" size={16} color={COLORS.white} />
-                <Text style={styles.mapLiveBtnText}>Ver mapa en vivo</Text>
-              </TouchableOpacity>
             </View>
-          </View>
-        ) : pendingOffers.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Propuestas de conductores ({pendingOffers.length})</Text>
-            {pendingOffers.map(offer => (
-              <View key={offer.id} style={[styles.flatCard, styles.cardContent, styles.offerWrap]}>
-                <View style={styles.offerTop}>
-                  <View style={styles.driverRow}>
-                    {renderAvatar(offer.driver_name, offer.driver_avatar_url)}
-                    <View style={styles.driverInfo}>
-                      <Text style={styles.driverName} numberOfLines={1}>{offer.driver_name}</Text>
-                      {renderRating(offer.driver_rating)}
+          ) : pendingOffers.length > 0 ? (
+            <View style={[styles.section, styles.flexFill]}>
+              <Text style={styles.sectionTitle}>Propuestas de conductores ({pendingOffers.length})</Text>
+              {/* Scroll solo de esta lista, nunca de toda la pantalla -- si
+                  llegan muchas ofertas, el encabezado/precio/cancelar siguen
+                  fijos y visibles en vez de desaparecer hacia arriba. */}
+              <ScrollView style={styles.flexFill} showsVerticalScrollIndicator={false}>
+                {pendingOffers.map(offer => (
+                  <View key={offer.id} style={[styles.flatCard, styles.cardContent, styles.offerWrap]}>
+                    <View style={styles.offerTop}>
+                      <View style={styles.driverRow}>
+                        {renderAvatar(offer.driver_name, offer.driver_avatar_url)}
+                        <View style={styles.driverInfo}>
+                          <Text style={styles.driverName} numberOfLines={1}>{offer.driver_name}</Text>
+                          {renderRating(offer.driver_rating)}
+                        </View>
+                      </View>
+                      <View style={styles.offerPrice}>
+                        <Text style={styles.offerPriceLabel}>{offer.proposed_price ? 'Propone' : 'Acepta precio'}</Text>
+                        <Text style={styles.offerPriceValue}>
+                          ${(offer.proposed_price || request.offered_price).toLocaleString('es-CO')}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <TouchableOpacity style={styles.acceptBtn} onPress={() => handleAcceptOffer(offer.id)} activeOpacity={0.85}>
+                      <Icon name="CircleCheck" size={18} color={COLORS.white} />
+                      <Text style={styles.acceptBtnText}>Aceptar esta oferta</Text>
+                    </TouchableOpacity>
+
+                    {/* Sin botón de chat aquí a propósito: el chat solo se abre al
+                        aceptar esta oferta (antifraude, ver useNegotiationChat.ts) --
+                        mostrarlo antes solo llevaba a una pantalla bloqueada. */}
+                    <View style={styles.offerActions}>
+                      <TouchableOpacity style={styles.rejectBtn} onPress={() => handleRejectOffer(offer.id)} activeOpacity={0.75}>
+                        <Text style={styles.rejectBtnText}>Rechazar</Text>
+                      </TouchableOpacity>
                     </View>
                   </View>
-                  <View style={styles.offerPrice}>
-                    <Text style={styles.offerPriceLabel}>{offer.proposed_price ? 'Propone' : 'Acepta precio'}</Text>
-                    <Text style={styles.offerPriceValue}>
-                      ${(offer.proposed_price || request.offered_price).toLocaleString('es-CO')}
-                    </Text>
-                  </View>
-                </View>
-
-                <TouchableOpacity style={styles.acceptBtn} onPress={() => handleAcceptOffer(offer.id)} activeOpacity={0.85}>
-                  <Icon name="CircleCheck" size={18} color={COLORS.white} />
-                  <Text style={styles.acceptBtnText}>Aceptar esta oferta</Text>
-                </TouchableOpacity>
-
-                {/* Sin botón de chat aquí a propósito: el chat solo se abre al
-                    aceptar esta oferta (antifraude, ver useNegotiationChat.ts) --
-                    mostrarlo antes solo llevaba a una pantalla bloqueada. */}
-                <View style={styles.offerActions}>
-                  <TouchableOpacity style={styles.rejectBtn} onPress={() => handleRejectOffer(offer.id)} activeOpacity={0.75}>
-                    <Text style={styles.rejectBtnText}>Rechazar</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIconWrap}>
-              <Icon name="Search" size={24} color={COLORS.primary} />
+                ))}
+              </ScrollView>
             </View>
-            <Text style={styles.emptyTitle}>Sin propuestas aún</Text>
-            <Text style={styles.emptyText}>Te avisamos apenas un conductor haga una oferta</Text>
-          </View>
-        )}
+          ) : (
+            <View style={[styles.emptyState, styles.flexFill]}>
+              <View style={styles.emptyIconWrap}>
+                <Icon name="Search" size={24} color={COLORS.primary} />
+              </View>
+              <Text style={styles.emptyTitle}>Sin propuestas aún</Text>
+              <Text style={styles.emptyText}>Te avisamos apenas un conductor haga una oferta</Text>
+            </View>
+          )}
+        </View>
 
         {!acceptedOffer && !isCancelled && (
           <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel} activeOpacity={0.7}>
@@ -387,7 +394,7 @@ export default function AirportRequestDetailsScreen() {
             <Text style={styles.cancelBtnText}>Cancelar solicitud</Text>
           </TouchableOpacity>
         )}
-      </ScrollView>
+      </View>
     </SafeAreaView>
   )
 }
@@ -415,7 +422,12 @@ const styles = StyleSheet.create({
   },
   headerSub: { ...TYPOGRAPHY.caption, color: COLORS.textSecondary },
 
-  scrollContent: { padding: SPACING.lg, paddingBottom: SPACING.lg },
+  // Pantalla fija, sin scroll -- es un estado de espera de una sola vista,
+  // no un feed. Solo la lista de propuestas (middleArea, si hay varias)
+  // tiene su propio scroll interno; el resto nunca se mueve.
+  body: { flex: 1, padding: SPACING.lg, paddingBottom: SPACING.lg },
+  middleArea: { flex: 1, minHeight: 0 },
+  flexFill: { flex: 1, minHeight: 0 },
   section: { marginBottom: SPACING.md },
 
   activityRow: {
@@ -543,7 +555,7 @@ const styles = StyleSheet.create({
   },
   rejectBtnText: { ...TYPOGRAPHY.caption, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.textSecondary },
 
-  emptyState: { alignItems: 'center', paddingVertical: SPACING.sm, gap: SPACING.xs, marginBottom: SPACING.md },
+  emptyState: { alignItems: 'center', justifyContent: 'center', paddingVertical: SPACING.sm, gap: SPACING.xs, marginBottom: SPACING.md },
   emptyTitle: { ...TYPOGRAPHY.h4, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.textPrimary, marginTop: SPACING.sm },
   emptyText: { ...TYPOGRAPHY.bodySmall, color: COLORS.textTertiary, textAlign: 'center', maxWidth: 260 },
 
