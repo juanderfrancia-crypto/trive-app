@@ -1,13 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { supabase } from '../services/supabase'
 import { insertNotificationForUser } from '../services/notificationInsert'
-import { 
-  subscribeToPassengerRequests, 
-  subscribeToDriverFeed, 
-  subscribeToRequestOffers,
-  subscribeToDriverActiveRequests,
-  subscribeToTripRatings,
-} from '../services/realtimeSubscriptions'
+import { subscribeToTripRatings } from '../services/realtimeSubscriptions'
 import { RealtimeChannel } from '@supabase/supabase-js'
 
 export interface AirportRequest {

@@ -1,7 +1,6 @@
 import React from 'react'
 import type { SvgProps } from 'react-native-svg'
 import RoutePlanningIllustration from './undraw/RoutePlanningIllustration'
-import ProudDriverIllustration from './undraw/ProudDriverIllustration'
 import AddingFundsIllustration from './undraw/AddingFundsIllustration'
 import WalletDiagIllustration from './undraw/WalletDiagIllustration'
 import SendGiftIllustration from './undraw/SendGiftIllustration'
@@ -25,7 +24,6 @@ import AddressDriverIllustration from './undraw/AddressDriverIllustration'
 
 const ILLUSTRATIONS = {
   routePlanning: RoutePlanningIllustration,
-  proudDriver: ProudDriverIllustration,
   addingFunds: AddingFundsIllustration,
   walletDiag: WalletDiagIllustration,
   sendGift: SendGiftIllustration,
