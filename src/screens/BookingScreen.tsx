@@ -121,7 +121,7 @@ export default function BookingScreen() {
     }
   }, [releasePendingBookings, setBookingData])
 
-  const driverFirstName = selectedRoute?.driver_name?.split(' ')[0] ?? 'el conductor'
+  const driverDisplayName = selectedRoute?.driver_name ?? 'el conductor'
   const transferAvailable = driverPaymentMethods.length > 0
 
   if (confirmation && selectedRoute) {
@@ -194,7 +194,7 @@ export default function BookingScreen() {
             </View>
             <View style={[styles.summaryRow, styles.summaryRowSpaced]}>
               <Text style={styles.summaryKey}>Pago</Text>
-              <Text style={styles.summaryValue}>Pago directo a {driverFirstName} · {formatCOP(confirmation.total)}</Text>
+              <Text style={styles.summaryValue}>Pago directo a {driverDisplayName} · {formatCOP(confirmation.total)}</Text>
             </View>
           </View>
 
@@ -214,7 +214,7 @@ export default function BookingScreen() {
               onPress={() => navigation.navigate('PassengerPayment' as never, { reservationCode } as never)}
               activeOpacity={0.85}
             >
-              <Text style={styles.ctaText}>Pagar a {driverFirstName}</Text>
+              <Text style={styles.ctaText}>Pagar a {driverDisplayName}</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.cta} onPress={() => navigation.navigate('TripStatus' as never)} activeOpacity={0.85}>
@@ -605,7 +605,7 @@ export default function BookingScreen() {
             <View style={styles.optionBody}>
               <Text style={styles.optionTitle}>Transferencia Bre-B</Text>
               <Text style={styles.optionSubtitle}>
-                {transferAvailable ? `Llave de ${driverFirstName}` : 'Disponible cuando el conductor configure su llave'}
+                {transferAvailable ? `Llave de ${driverDisplayName}` : 'Disponible cuando el conductor configure su llave'}
               </Text>
             </View>
             <Radio selected={paymentMethod === 'transfer'} disabled={!transferAvailable} />
@@ -613,7 +613,7 @@ export default function BookingScreen() {
 
           {paymentMethod === 'transfer' && transferAvailable && (
             <View style={styles.transferBox}>
-              <Text style={styles.transferHint}>Paga a {driverFirstName} por: {transferNames}</Text>
+              <Text style={styles.transferHint}>Paga a {driverDisplayName} por: {transferNames}</Text>
               {driverPaymentMethods.map((m: any) => (
                 <View key={m.id} style={styles.transferRow}>
                   <Text style={styles.transferLabel}>{METHOD_LABELS[m.type] ?? m.type}</Text>
@@ -646,7 +646,7 @@ export default function BookingScreen() {
         </View>
 
         <Text style={styles.note}>
-          Trive no recibe ni retiene este pago. Le pagas directo a {driverFirstName}, por el medio que elijas.
+          Trive no recibe ni retiene este pago. Le pagas directo a {driverDisplayName}, por el medio que elijas.
         </Text>
 
         <View style={styles.totalBox}>

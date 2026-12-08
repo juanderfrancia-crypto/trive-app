@@ -16,10 +16,6 @@
       },
       "backgroundColor": "#f8fcff",
       "edgeToEdgeEnabled": true,
-      "statusBar": {
-        "style": "dark",
-        "translucent": true
-      },
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",

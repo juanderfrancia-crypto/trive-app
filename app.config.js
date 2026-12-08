@@ -11,7 +11,7 @@ module.exports = ({ config }) => {
       '@react-native-community/datetimepicker',
       '@sentry/react-native',
       '@maplibre/maplibre-react-native',
-      ['expo-build-properties', { android: { enableProguardInReleaseBuilds: true, shrinkResources: true } }],
+      ['expo-build-properties', { android: { enableProguardInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true } }],
     ],
   };
 };
