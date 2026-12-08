@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react'
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
+import React, { useState, useEffect, useRef } from 'react'
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Animated } from 'react-native'
 import { Image } from 'expo-image'
 import { Text } from '../components/AppText'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -10,9 +10,20 @@ import { showSuccess, showError } from '../utils/showError'
 import { AppAlert } from '../components/AppAlert'
 import Icon from '../components/Icon'
 import { VEHICLE_TYPES } from './driver/PublishRouteFlow'
+import { parseServerDate } from '../utils/serverDate'
 
 const vehicleName = (id?: string | null) => VEHICLE_TYPES.find((v) => v.id === id)?.name ?? 'Auto'
 import Illustration from '../components/illustrations/Illustration'
+
+// "Publicada hace X" -- mismo criterio de redondeo que AirportTripStatusScreen
+// usa para "Última ubicación hace X min".
+function timeAgoLabel(iso: string, nowMs: number): string {
+  const minutes = Math.round((nowMs - parseServerDate(iso).getTime()) / 60000)
+  if (minutes < 1) return 'Publicada hace instantes'
+  if (minutes < 60) return `Publicada hace ${minutes} min`
+  const hours = Math.round(minutes / 60)
+  return `Publicada hace ${hours} ${hours === 1 ? 'hora' : 'horas'}`
+}
 
 export default function AirportRequestDetailsScreen() {
   const navigation = useNavigation<any>()
@@ -34,6 +45,27 @@ export default function AirportRequestDetailsScreen() {
   const [loadingRequest, setLoadingRequest] = useState(!requests.find(r => r.id === requestId))
 
   const request = requests.find(r => r.id === requestId)
+
+  // Reloj propio para que "Publicada hace X min" avance solo, sin esperar a
+  // que llegue algo nuevo por realtime -- mismo patrón que el "En vivo"/
+  // "hace X min" de AirportTripStatusScreen.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(id)
+  }, [])
+
+  const pulseAnim = useRef(new Animated.Value(1)).current
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 0.35, duration: 800, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+      ])
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [pulseAnim])
 
   useEffect(() => {
     if (requestId && !request && loadingRequest) {
@@ -174,17 +206,31 @@ export default function AirportRequestDetailsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {!isCancelled && !acceptedOffer && (
+          <View style={styles.activityRow}>
+            <Animated.View style={[styles.activityDot, { opacity: pulseAnim }]} />
+            <Text style={styles.activityText}>
+              <Text style={styles.activityTextBold}>{timeAgoLabel(request.created_at, now)}</Text>
+              {' '}· buscando conductores en tu zona
+            </Text>
+          </View>
+        )}
+
         <View style={[styles.flatCard, styles.section, styles.cardContent]}>
           <View style={styles.routeRows}>
             <View style={styles.routeRow}>
-              <Icon name="CircleDot" size={16} color={COLORS.primary} />
+              <View style={styles.routeIconChip}>
+                <Icon name="CircleDot" size={14} color={COLORS.primary} />
+              </View>
               <View style={styles.routeTexts}>
                 <Text style={styles.routeLabel}>ORIGEN</Text>
                 <Text style={styles.routeValue}>{request.origin}</Text>
               </View>
             </View>
             <View style={styles.routeRow}>
-              <Icon name="MapPin" size={16} color={COLORS.textPrimary} />
+              <View style={[styles.routeIconChip, styles.routeIconChipDark]}>
+                <Icon name="MapPin" size={14} color={COLORS.white} />
+              </View>
               <View style={styles.routeTexts}>
                 <Text style={styles.routeLabel}>DESTINO</Text>
                 <Text style={styles.routeValue}>{request.destination}</Text>
@@ -221,25 +267,36 @@ export default function AirportRequestDetailsScreen() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Precio ofrecido</Text>
-          <View style={[styles.flatCard, styles.priceContent]}>
-            <View style={styles.priceInfo}>
-              <Text style={styles.priceLabel}>Precio actual</Text>
-              <Text style={styles.priceValue}>${request.offered_price.toLocaleString('es-CO')}</Text>
-              <Text style={styles.priceHint}>Publicado: ${request.initial_price.toLocaleString('es-CO')}</Text>
+          <View style={[styles.flatCard, styles.cardContent]}>
+            <View style={styles.priceContent}>
+              <View style={styles.priceInfo}>
+                <Text style={styles.priceLabel}>Precio actual</Text>
+                <Text style={styles.priceValue}>${request.offered_price.toLocaleString('es-CO')}</Text>
+                <Text style={styles.priceHint}>Publicado: ${request.initial_price.toLocaleString('es-CO')}</Text>
+              </View>
+              {!acceptedOffer && !isCancelled && (
+                <TouchableOpacity
+                  style={styles.priceEditBtn}
+                  onPress={() => navigation.navigate('SetTripPrice', {
+                    requestId,
+                    mode: 'update',
+                    currentPrice: request.offered_price,
+                  })}
+                  activeOpacity={0.7}
+                >
+                  <Icon name="SquarePen" size={16} color={COLORS.primary} />
+                  <Text style={styles.priceEditBtnText}>Subir oferta</Text>
+                </TouchableOpacity>
+              )}
             </View>
             {!acceptedOffer && !isCancelled && (
-              <TouchableOpacity
-                style={styles.priceEditBtn}
-                onPress={() => navigation.navigate('SetTripPrice', {
-                  requestId,
-                  mode: 'update',
-                  currentPrice: request.offered_price,
-                })}
-                activeOpacity={0.7}
-              >
-                <Icon name="SquarePen" size={16} color={COLORS.primary} />
-                <Text style={styles.priceEditBtnText}>Subir oferta</Text>
-              </TouchableOpacity>
+              <>
+                <View style={styles.divider} />
+                <View style={styles.priceHintRow}>
+                  <Icon name="CircleHelp" size={14} color={COLORS.textTertiary} />
+                  <Text style={styles.priceHintText}>Una oferta más alta suele conseguir conductor más rápido.</Text>
+                </View>
+              </>
             )}
           </View>
         </View>
@@ -316,9 +373,11 @@ export default function AirportRequestDetailsScreen() {
           </View>
         ) : (
           <View style={styles.emptyState}>
-            <Illustration name="theSearch" width={100} />
+            <View style={styles.emptyIconWrap}>
+              <Icon name="Search" size={24} color={COLORS.primary} />
+            </View>
             <Text style={styles.emptyTitle}>Sin propuestas aún</Text>
-            <Text style={styles.emptyText}>Los conductores verán tu solicitud y podrán hacer propuestas</Text>
+            <Text style={styles.emptyText}>Te avisamos apenas un conductor haga una oferta</Text>
           </View>
         )}
 
@@ -358,6 +417,39 @@ const styles = StyleSheet.create({
 
   scrollContent: { padding: SPACING.lg, paddingBottom: SPACING.lg },
   section: { marginBottom: SPACING.md },
+
+  activityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm + 2,
+    marginBottom: SPACING.md,
+  },
+  activityDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: COLORS.primary },
+  activityText: { ...TYPOGRAPHY.bodySmall, color: COLORS.textPrimary, flex: 1 },
+  activityTextBold: { fontWeight: TYPOGRAPHY.weight.bold },
+
+  routeIconChip: {
+    width: 30, height: 30, borderRadius: 10,
+    backgroundColor: COLORS.primaryTint,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  routeIconChipDark: { backgroundColor: COLORS.textPrimary },
+
+  priceHintRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  priceHintText: { ...TYPOGRAPHY.caption, color: COLORS.textTertiary, flex: 1, lineHeight: 17 },
+
+  emptyIconWrap: {
+    width: 52, height: 52, borderRadius: 26,
+    backgroundColor: COLORS.primaryTint,
+    alignItems: 'center', justifyContent: 'center',
+    marginBottom: SPACING.xs,
+  },
   sectionTitle: { ...TYPOGRAPHY.h4, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.textPrimary, marginBottom: SPACING.sm },
   flatCard: {
     borderRadius: RADIUS.lg,
@@ -377,7 +469,7 @@ const styles = StyleSheet.create({
   metaCell: { gap: 4 },
   metaValue: { ...TYPOGRAPHY.bodySmall, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.textPrimary },
 
-  priceContent: { padding: SPACING.md, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.md },
+  priceContent: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.md },
   priceInfo: { flex: 1, gap: 2 },
   priceLabel: { ...TYPOGRAPHY.caption, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.textSecondary },
   priceValue: {
