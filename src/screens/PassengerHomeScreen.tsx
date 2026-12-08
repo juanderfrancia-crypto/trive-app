@@ -359,16 +359,12 @@ export default function PassengerHomeScreen() {
               ))}
             </View>
           )}
-          <View style={styles.searchDivider} />
-          <View style={styles.passengersRow}>
-            <Icon name="Users" size={18} color={COLORS.primary} />
-            <Text style={styles.passengersLabel}>Cupos</Text>
-            <View style={styles.stepper}>
+          <View style={styles.bottomRow}>
+            <View style={styles.stepperInline}>
               <TouchableOpacity
                 onPress={() => setPassengers((p) => Math.max(1, p - 1))}
                 disabled={passengers <= 1}
                 hitSlop={8}
-                style={[styles.stepperBtn, passengers <= 1 && styles.stepperBtnDisabled]}
                 accessibilityLabel="Quitar un cupo"
               >
                 <Icon name="Minus" size={16} color={passengers <= 1 ? COLORS.textTertiary : COLORS.primary} />
@@ -378,22 +374,21 @@ export default function PassengerHomeScreen() {
                 onPress={() => setPassengers((p) => Math.min(MAX_SEARCH_PASSENGERS, p + 1))}
                 disabled={passengers >= MAX_SEARCH_PASSENGERS}
                 hitSlop={8}
-                style={[styles.stepperBtn, passengers >= MAX_SEARCH_PASSENGERS && styles.stepperBtnDisabled]}
                 accessibilityLabel="Agregar un cupo"
               >
                 <Icon name="Plus" size={16} color={passengers >= MAX_SEARCH_PASSENGERS ? COLORS.textTertiary : COLORS.primary} />
               </TouchableOpacity>
             </View>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              disabled={!canSearch}
+              onPress={handleSearch}
+              style={styles.searchBtn}
+            >
+              <Icon name="Search" size={18} color={COLORS.white} />
+              <Text style={styles.searchBtnText}>Buscar cupos</Text>
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            disabled={!canSearch}
-            onPress={handleSearch}
-            style={styles.searchBtn}
-          >
-            <Icon name="Search" size={18} color={COLORS.white} />
-            <Text style={styles.searchBtnText}>Buscar cupos</Text>
-          </TouchableOpacity>
         </DepthCard>
 
         {recentRoutes.length > 0 && (
@@ -629,18 +624,19 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 16, fontWeight: '600', color: COLORS.textPrimary },
   searchDivider: { height: 10 },
-  passengersRow: {
-    flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, height: 52,
-    backgroundColor: COLORS.white, borderRadius: RADIUS.md, paddingHorizontal: SPACING.md,
+  // Fila final de la card: el stepper de cupos y el botón de buscar comparten
+  // la misma altura que antes tenía solo el botón -- no se agrega espacio
+  // nuevo, se reparte el ancho que ya existía (ver project_filtro_cupos_dia_home).
+  bottomRow: {
+    marginTop: SPACING.md, marginHorizontal: -10, marginBottom: -SPACING.md,
+    height: 60, flexDirection: 'row',
   },
-  passengersLabel: { flex: 1, fontSize: 15, fontWeight: '600', color: COLORS.textPrimary },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  stepperBtn: {
-    width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: COLORS.primaryTint,
+  stepperInline: {
+    flexDirection: 'row', alignItems: 'center', gap: SPACING.sm,
+    paddingHorizontal: SPACING.md, backgroundColor: COLORS.primaryTint,
+    borderTopLeftRadius: 5,
   },
-  stepperBtnDisabled: { backgroundColor: COLORS.backgroundAlt },
-  stepperValue: { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, minWidth: 18, textAlign: 'center' },
+  stepperValue: { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, minWidth: 14, textAlign: 'center' },
   suggestionList: {
     backgroundColor: COLORS.white, borderRadius: RADIUS.md, marginTop: SPACING.xs,
     borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden',
@@ -653,12 +649,11 @@ const styles = StyleSheet.create({
   suggestionItemFirst: { borderTopWidth: 0 },
   suggestionText: { fontSize: 14, color: COLORS.textPrimary },
   searchBtn: {
-    // Negativo para cancelar el padding del contenedor (searchCardContent) --
-    // así el botón queda a ras de los 3 bordes de la card, y el overflow:hidden
-    // + borderRadius de DepthCard le redondea solo las esquinas de abajo.
-    marginTop: SPACING.md, marginHorizontal: -10, marginBottom: -SPACING.md,
-    height: 60, backgroundColor: COLORS.primary,
-    borderTopLeftRadius: 5, borderTopRightRadius: 5,
+    // Ocupa el resto de bottomRow (que ya trae los márgenes negativos que
+    // cancelan el padding del contenedor) -- el overflow:hidden + borderRadius
+    // de DepthCard redondea solo las esquinas de abajo.
+    flex: 1, backgroundColor: COLORS.primary,
+    borderTopRightRadius: 5,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACING.sm,
   },
   searchBtnText: { fontSize: 16, fontWeight: '700', color: COLORS.white },
