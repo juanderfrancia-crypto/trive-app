@@ -545,9 +545,9 @@ export default function PassengerHomeScreen() {
         </View>
 
         <View style={styles.airportRow}>
-          <Text style={styles.airportText}>¿Vas a otro lugar?</Text>
+          <Text style={styles.airportText}>¿No encontraste tu ruta?</Text>
           <TouchableOpacity style={styles.airportLink} onPress={() => navigation.navigate('AirportRequest' as never)} activeOpacity={0.85}>
-            <Text style={styles.airportLinkText} numberOfLines={1}>Pide un viaje a donde quieras</Text>
+            <Text style={styles.airportLinkText} numberOfLines={1}>Pide un viaje a tu medida</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

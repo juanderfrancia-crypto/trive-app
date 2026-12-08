@@ -6,6 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRoute, useNavigation } from '@react-navigation/native'
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../theme/theme'
 import { useAirportNegotiation } from '../hooks/useAirportNegotiation'
+import { usePastDriverIds } from '../hooks/usePastDriverIds'
+import { useAppStore } from '../store/useAppStore'
 import { showSuccess, showError } from '../utils/showError'
 import { AppAlert } from '../components/AppAlert'
 import Icon from '../components/Icon'
@@ -43,6 +45,8 @@ export default function AirportRequestDetailsScreen() {
   } = useAirportNegotiation()
 
   const [loadingRequest, setLoadingRequest] = useState(!requests.find(r => r.id === requestId))
+  const user = useAppStore((s) => s.user)
+  const pastDriverIds = usePastDriverIds(user?.id)
 
   const request = requests.find(r => r.id === requestId)
 
@@ -170,7 +174,9 @@ export default function AirportRequestDetailsScreen() {
     )
   }
 
-  const pendingOffers = offers.filter(o => o.status === 'pending')
+  const pendingOffers = offers
+    .filter(o => o.status === 'pending')
+    .sort((a, b) => (a.proposed_price || request.offered_price) - (b.proposed_price || request.offered_price))
   const acceptedOffer = offers.find(o => o.status === 'accepted')
   // Una notificación vieja ("Ver solicitud") puede seguir apuntando aquí
   // después de cancelarla -- sin esto, la pantalla mostraba los botones de
@@ -338,7 +344,7 @@ export default function AirportRequestDetailsScreen() {
           ) : pendingOffers.length > 0 ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Propuestas de conductores ({pendingOffers.length})</Text>
-              {pendingOffers.map(offer => (
+              {pendingOffers.map((offer, index) => (
                 <View key={offer.id} style={[styles.flatCard, styles.cardContent, styles.offerWrap]}>
                   <View style={styles.offerTop}>
                     <View style={styles.driverRow}>
@@ -346,6 +352,12 @@ export default function AirportRequestDetailsScreen() {
                       <View style={styles.driverInfo}>
                         <Text style={styles.driverName} numberOfLines={1}>{offer.driver_name}</Text>
                         {renderRating(offer.driver_rating)}
+                        {pastDriverIds.has(offer.driver_id) && (
+                          <View style={styles.pastDriverTag}>
+                            <Icon name="Repeat" size={11} color={COLORS.primary} />
+                            <Text style={styles.pastDriverTagText}>Ya viajaste con él</Text>
+                          </View>
+                        )}
                       </View>
                     </View>
                     <View style={styles.offerPrice}>
@@ -353,6 +365,11 @@ export default function AirportRequestDetailsScreen() {
                       <Text style={styles.offerPriceValue}>
                         ${(offer.proposed_price || request.offered_price).toLocaleString('es-CO')}
                       </Text>
+                      {index === 0 && pendingOffers.length > 1 && (
+                        <View style={styles.cheapestTag}>
+                          <Text style={styles.cheapestTagText}>Más barata</Text>
+                        </View>
+                      )}
                     </View>
                   </View>
 
@@ -529,6 +546,13 @@ const styles = StyleSheet.create({
   offerPrice: { alignItems: 'flex-end', flexShrink: 0 },
   offerPriceLabel: { ...TYPOGRAPHY.caption, color: COLORS.textTertiary },
   offerPriceValue: { ...TYPOGRAPHY.h4, fontWeight: TYPOGRAPHY.weight.extrabold, color: COLORS.primary },
+  pastDriverTag: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  pastDriverTagText: { fontSize: 11, fontWeight: '700', color: COLORS.primary },
+  cheapestTag: {
+    marginTop: 2, paddingHorizontal: SPACING.sm, paddingVertical: 2,
+    borderRadius: RADIUS.full, backgroundColor: COLORS.successLight,
+  },
+  cheapestTagText: { fontSize: 11, fontWeight: '700', color: COLORS.success },
   acceptBtn: {
     flexDirection: 'row',
     alignItems: 'center',

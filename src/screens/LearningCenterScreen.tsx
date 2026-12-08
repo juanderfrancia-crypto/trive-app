@@ -155,7 +155,7 @@ const TUTORIALS: Tutorial[] = [
       icon: 'Plane',
       description: 'Cómo publicar tu solicitud a un aeropuerto o a cualquier otro destino',
       steps: [
-        '1. En la pantalla principal toca "¿Vas a otro lugar? Pide un viaje a donde quieras"',
+        '1. En la pantalla principal toca "¿No encontraste tu ruta? Pide un viaje a tu medida"',
         '2. Elige "Aeropuerto" u "Otro destino" según a dónde vayas',
         '3. Escribe tu punto de origen (dirección o barrio de salida)',
         '4. Si es "Aeropuerto", escribe el nombre o la ciudad y elige de la lista. Si es "Otro destino", describe a dónde vas',

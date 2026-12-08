@@ -13,6 +13,7 @@ import { useAppStore } from '../store/useAppStore'
 import { showSuccess, showError } from '../utils/showError'
 import { getRouteGeometry, geocodeMunicipality } from '../services/geocoding'
 import { withTimeout } from '../utils/withTimeout'
+import { useRecentAirportRequests, RecentAirportRequest } from '../hooks/useRecentAirportRequests'
 
 interface Airport { name: string; city: string; iata: string; lat: number; lng: number }
 
@@ -121,6 +122,34 @@ export default function CreateAirportRequestScreen() {
   const [timeStr, setTimeStr] = useState(initialTime.time)
   const [meridiem, setMeridiem] = useState<Meridiem>(initialTime.meridiem)
   const [loading, setLoading] = useState(false)
+
+  const { requests: recentRequests } = useRecentAirportRequests(user?.id)
+
+  // Rellena el formulario con una solicitud frecuente de un toque -- el
+  // destino de aeropuerto se guardó como texto ("Aeropuerto X (IATA) — Ciudad"),
+  // así que se busca el aeropuerto real por su código IATA para que el
+  // selector quede marcado igual que si se hubiera elegido a mano.
+  const applyRecentRequest = (r: RecentAirportRequest) => {
+    setOrigin(r.origin)
+    setOriginLat(null)
+    setOriginLng(null)
+    setOfferedPrice(String(r.offered_price))
+    setVehicleType((r.vehicle_type as VehicleTypeId) || 'auto')
+    setPassengers(r.passengers)
+    if (r.trip_type === 'airport') {
+      const iataMatch = r.destination.match(/\(([A-Z]{3})\)/)
+      const airport = iataMatch ? COLOMBIA_AIRPORTS.find((a) => a.iata === iataMatch[1]) : null
+      setTripType('airport')
+      setSelectedAirport(airport ?? null)
+      setCustomDestination('')
+    } else {
+      setTripType('custom')
+      setSelectedAirport(null)
+      setCustomDestination(r.destination)
+      setCustomDestLat(null)
+      setCustomDestLng(null)
+    }
+  }
 
   // Resultado del selector de mapa (LocationPickerScreen) -- distingue a cuál
   // de los dos campos de texto aplicarlo con `returnField`. El mapa nunca
@@ -332,6 +361,24 @@ export default function CreateAirportRequestScreen() {
 
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={[s.formWrap, s.formContent]}>
+            {recentRequests.length > 0 && (
+              <View style={s.recentField}>
+                <Text style={s.label}>Tus viajes frecuentes</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recentChipsContent}>
+                  {recentRequests.map((r, i) => (
+                    <TouchableOpacity
+                      key={i}
+                      style={s.recentChip}
+                      onPress={() => applyRecentRequest(r)}
+                      activeOpacity={0.75}
+                    >
+                      <Icon name="Clock" size={13} color={COLORS.textSecondary} />
+                      <Text style={s.recentChipText} numberOfLines={1}>{r.origin} → {r.destination}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
             <View style={s.field}>
               <Text style={s.label}>Origen</Text>
               <View style={s.inputRow}>
@@ -678,6 +725,15 @@ const s = StyleSheet.create({
   formContent: { padding: SPACING.lg, gap: SPACING.lg },
   field: { gap: SPACING.sm },
   fieldLast: { marginBottom: 0 },
+  recentField: { gap: SPACING.sm },
+  recentChipsContent: { gap: SPACING.sm },
+  recentChip: {
+    flexDirection: 'row', alignItems: 'center', gap: SPACING.xs,
+    paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: COLORS.white, maxWidth: 220,
+  },
+  recentChipText: { fontSize: 13, fontWeight: '600', color: COLORS.textPrimary, flexShrink: 1 },
   label: { ...TYPOGRAPHY.labelMedium, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.textSecondary },
   inputRow: {
     flexDirection: 'row',
