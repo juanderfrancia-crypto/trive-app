@@ -66,12 +66,13 @@ export function getNotificationRoute(
   }
 
   if (airportActiveTypes.has(notification.type)) {
-    if (isDriver) {
-      return { screenName: 'Main', params: { screen: 'Requests' } }
-    }
+    // El momento del match (oferta aceptada / viaje confirmado) va directo al
+    // mapa en vivo para los dos roles, no a una pestaña general -- la
+    // pantalla ya resuelve sola el nombre/foto de la otra persona si no
+    // vienen en la notificación (ver AirportTripStatusScreen).
     if (requestId) {
       return {
-        screenName: 'AirportRequestDetails',
+        screenName: 'AirportTripStatus',
         params: { requestId },
       }
     }

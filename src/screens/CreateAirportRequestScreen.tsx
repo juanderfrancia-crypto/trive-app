@@ -264,7 +264,7 @@ export default function CreateAirportRequestScreen() {
         }
       }
 
-      await createRequest({
+      const created = await createRequest({
         passenger_id: user.id,
         origin: origin.trim(),
         destination,
@@ -281,7 +281,9 @@ export default function CreateAirportRequestScreen() {
         route_geometry: routeGeometry ?? undefined,
       })
       showSuccess('Solicitud publicada. Te avisamos cuando un conductor acepte.')
-      navigation.navigate('Main', { screen: 'Requests' })
+      // Directo al detalle de lo que se acaba de crear, no a la lista general
+      // -- mismo criterio que el salto al mapa en vivo al aceptar una oferta.
+      navigation.replace('AirportRequestDetails', { requestId: created.id })
     } catch (err: any) {
       showError(err.message || 'Error al publicar solicitud')
     } finally {

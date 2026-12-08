@@ -34,15 +34,39 @@ interface RequestRow {
 export default function AirportTripStatusScreen() {
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
-  const { requestId, otherUserName, otherUserAvatar, otherUserId } = route.params || {}
+  const {
+    requestId,
+    otherUserName: paramOtherUserName,
+    otherUserAvatar: paramOtherUserAvatar,
+    otherUserId: paramOtherUserId,
+  } = route.params || {}
   const user = useAppStore((s) => s.user)
   const { startTrip, completeTrip } = useAirportNegotiation()
 
   const [request, setRequest] = useState<RequestRow | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  // Si se entra sin estos 3 (ej. desde una notificación, que solo trae
+  // requestId), se derivan del viaje real y se completan con una consulta --
+  // sin esto la pantalla quedaba en blanco para la otra persona.
+  const [fetchedOther, setFetchedOther] = useState<{ name: string; avatarUrl: string | null } | null>(null)
 
   const isDriver = !!request && request.driver_id === user?.id
+  const otherUserId = paramOtherUserId ?? (request ? (isDriver ? request.passenger_id : request.driver_id) : undefined)
+  const otherUserName = paramOtherUserName ?? fetchedOther?.name
+  const otherUserAvatar = paramOtherUserAvatar ?? fetchedOther?.avatarUrl ?? undefined
+
+  useEffect(() => {
+    if (paramOtherUserName || !otherUserId) return
+    supabase
+      .from('profiles')
+      .select('name, avatar_url')
+      .eq('id', otherUserId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setFetchedOther({ name: data.name, avatarUrl: data.avatar_url ?? null })
+      })
+  }, [paramOtherUserName, otherUserId])
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return
