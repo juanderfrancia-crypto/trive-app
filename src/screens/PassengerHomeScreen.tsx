@@ -26,7 +26,7 @@ import { usePassengerBookings, confirmPassengerTrip } from './passenger/usePasse
 import { useTodayDepartures } from './passenger/useTodayDepartures'
 import { formatDia, formatHoraPartes, formatPrecio } from './passenger/passengerFormat'
 
-const MAX_SEARCH_PASSENGERS = 6
+const MAX_SEARCH_PASSENGERS = 4
 
 const getGreeting = () => {
   const h = new Date().getHours()
