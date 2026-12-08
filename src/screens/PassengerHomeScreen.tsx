@@ -546,7 +546,8 @@ export default function PassengerHomeScreen() {
 
         <View style={styles.airportRow}>
           <Text style={styles.airportText}>¿No encontraste tu ruta?</Text>
-          <TouchableOpacity style={styles.airportLink} onPress={() => navigation.navigate('AirportRequest' as never)} activeOpacity={0.85}>
+          <TouchableOpacity style={styles.airportLink} onPress={() => navigation.navigate('AirportRequest' as never)} activeOpacity={0.8}>
+            <Icon name="MapPin" size={13} color={COLORS.primary} />
             <Text style={styles.airportLinkText} numberOfLines={1}>Pide un viaje a tu medida</Text>
           </TouchableOpacity>
         </View>
@@ -758,14 +759,16 @@ const styles = StyleSheet.create({
     columnGap: 6,
   },
   airportText: { fontSize: 13, color: COLORS.textSecondary },
-  // Mismo color y forma que el "pill" de Modo Conductor (DriverHomeScreen.tsx).
+  // Acento "info" (azul suave) -- mismo criterio de FeedPromoCard: identifica
+  // esto como descubrimiento/ayuda, no como una alerta ni un botón principal.
   airportLink: {
-    backgroundColor: COLORS.white, paddingHorizontal: SPACING.xs, paddingVertical: 3,
-    borderRadius: RADIUS.full, borderWidth: 1, borderColor: COLORS.border,
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    backgroundColor: COLORS.primaryTint, paddingHorizontal: SPACING.sm, paddingVertical: 5,
+    borderRadius: RADIUS.full,
   },
   airportLinkText: {
     fontSize: 13,
-    color: COLORS.textPrimary,
+    color: COLORS.primary,
     fontWeight: '800',
   },
 })
