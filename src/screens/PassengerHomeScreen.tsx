@@ -26,6 +26,8 @@ import { usePassengerBookings, confirmPassengerTrip } from './passenger/usePasse
 import { useTodayDepartures } from './passenger/useTodayDepartures'
 import { formatDia, formatHoraPartes, formatPrecio } from './passenger/passengerFormat'
 
+const MAX_SEARCH_PASSENGERS = 6
+
 const getGreeting = () => {
   const h = new Date().getHours()
   if (h < 12) return 'Buenos días'
@@ -44,6 +46,7 @@ export default function PassengerHomeScreen() {
 
   const [origin, setOrigin] = useState('')
   const [destination, setDestination] = useState('')
+  const [passengers, setPassengers] = useState(1)
   // Autocompletado con la lista oficial de municipios de Colombia (ya existe
   // en la app, no depende de ningún servicio externo) -- ayuda a escribir el
   // nombre correcto sin tener que adivinar exactamente cómo lo puso el
@@ -128,7 +131,7 @@ export default function PassengerHomeScreen() {
   }
 
   const handleSearch = () => {
-    navigation.navigate('AvailableRides' as never, { origin: origin.trim(), destination: destination.trim(), passengers: 1 } as never)
+    navigation.navigate('AvailableRides' as never, { origin: origin.trim(), destination: destination.trim(), passengers } as never)
   }
 
   const handleConfirmTrip = async () => {
@@ -356,6 +359,32 @@ export default function PassengerHomeScreen() {
               ))}
             </View>
           )}
+          <View style={styles.searchDivider} />
+          <View style={styles.passengersRow}>
+            <Icon name="Users" size={18} color={COLORS.primary} />
+            <Text style={styles.passengersLabel}>Cupos</Text>
+            <View style={styles.stepper}>
+              <TouchableOpacity
+                onPress={() => setPassengers((p) => Math.max(1, p - 1))}
+                disabled={passengers <= 1}
+                hitSlop={8}
+                style={[styles.stepperBtn, passengers <= 1 && styles.stepperBtnDisabled]}
+                accessibilityLabel="Quitar un cupo"
+              >
+                <Icon name="Minus" size={16} color={passengers <= 1 ? COLORS.textTertiary : COLORS.primary} />
+              </TouchableOpacity>
+              <Text style={styles.stepperValue}>{passengers}</Text>
+              <TouchableOpacity
+                onPress={() => setPassengers((p) => Math.min(MAX_SEARCH_PASSENGERS, p + 1))}
+                disabled={passengers >= MAX_SEARCH_PASSENGERS}
+                hitSlop={8}
+                style={[styles.stepperBtn, passengers >= MAX_SEARCH_PASSENGERS && styles.stepperBtnDisabled]}
+                accessibilityLabel="Agregar un cupo"
+              >
+                <Icon name="Plus" size={16} color={passengers >= MAX_SEARCH_PASSENGERS ? COLORS.textTertiary : COLORS.primary} />
+              </TouchableOpacity>
+            </View>
+          </View>
           <TouchableOpacity
             activeOpacity={0.85}
             disabled={!canSearch}
@@ -600,6 +629,18 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 16, fontWeight: '600', color: COLORS.textPrimary },
   searchDivider: { height: 10 },
+  passengersRow: {
+    flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, height: 52,
+    backgroundColor: COLORS.white, borderRadius: RADIUS.md, paddingHorizontal: SPACING.md,
+  },
+  passengersLabel: { flex: 1, fontSize: 15, fontWeight: '600', color: COLORS.textPrimary },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  stepperBtn: {
+    width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: COLORS.primaryTint,
+  },
+  stepperBtnDisabled: { backgroundColor: COLORS.backgroundAlt },
+  stepperValue: { fontSize: 16, fontWeight: '700', color: COLORS.textPrimary, minWidth: 18, textAlign: 'center' },
   suggestionList: {
     backgroundColor: COLORS.white, borderRadius: RADIUS.md, marginTop: SPACING.xs,
     borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden',

@@ -200,6 +200,7 @@ export default function AvailableRidesScreen() {
 
   const isSearch = !!(params.origin && params.destination)
   const passengers = isSearch ? (params.passengers ?? 1) : 1
+  const [showAllDays, setShowAllDays] = useState(false)
 
   useFocusEffect(
     useCallback(() => {
@@ -232,7 +233,7 @@ export default function AvailableRidesScreen() {
     let filtered: AvailableRide[]
     if (isSearch) {
       filtered = ownRoutesExcluded.filter((r) =>
-        isToday(r.departure_time) &&
+        (showAllDays || isToday(r.departure_time)) &&
         new Date(r.departure_time).getTime() > now &&
         matchesQuery(r.origin, params.origin ?? '') &&
         matchesQuery(r.destination, params.destination ?? '')
@@ -243,7 +244,7 @@ export default function AvailableRidesScreen() {
       filtered = ownRoutesExcluded.filter((r) => matchesQuery(r.origin, municipality) || matchesQuery(r.destination, municipality))
     }
     return sortByRelevance(filtered)
-  }, [rides, isSearch, params.origin, params.destination, municipality, user?.id])
+  }, [rides, isSearch, params.origin, params.destination, municipality, user?.id, showAllDays])
 
   const selectedRide = visibleRides.find((r) => r.id === selectedId) ?? null
 
@@ -311,8 +312,26 @@ export default function AvailableRidesScreen() {
               <Text style={styles.stepLabel}>Paso 2 de 5 · Elige conductor</Text>
               <Text style={styles.title} numberOfLines={1}>{params.origin} → {params.destination}</Text>
               <Text style={styles.subtitle}>
-                Hoy · {passengers} {plural(passengers, 'pasajero', 'pasajeros')} · {rideCount}
+                {passengers} {plural(passengers, 'pasajero', 'pasajeros')} · {rideCount}
               </Text>
+              <View style={styles.dayToggleRow}>
+                <TouchableOpacity
+                  style={[styles.dayToggleChip, !showAllDays && styles.dayToggleChipActive]}
+                  onPress={() => setShowAllDays(false)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: !showAllDays }}
+                >
+                  <Text style={[styles.dayToggleText, !showAllDays && styles.dayToggleTextActive]}>Hoy</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.dayToggleChip, showAllDays && styles.dayToggleChipActive]}
+                  onPress={() => setShowAllDays(true)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: showAllDays }}
+                >
+                  <Text style={[styles.dayToggleText, showAllDays && styles.dayToggleTextActive]}>Todos los días</Text>
+                </TouchableOpacity>
+              </View>
             </>
           ) : (
             <>
@@ -501,6 +520,14 @@ const styles = StyleSheet.create({
   stepLabel: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
   title: { marginTop: 4, fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, letterSpacing: -0.2 },
   subtitle: { marginTop: 2, fontSize: 14, color: COLORS.textSecondary },
+  dayToggleRow: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
+  dayToggleChip: {
+    paddingHorizontal: SPACING.md, paddingVertical: 6, borderRadius: RADIUS.full,
+    backgroundColor: COLORS.backgroundAlt,
+  },
+  dayToggleChipActive: { backgroundColor: COLORS.primaryTint },
+  dayToggleText: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary },
+  dayToggleTextActive: { color: COLORS.primary },
 
   listContent: { paddingHorizontal: SPACING.xl, paddingBottom: SPACING.lg },
 
