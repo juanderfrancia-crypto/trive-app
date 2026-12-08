@@ -42,6 +42,14 @@ function formatHourParts(iso: string) {
 
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString()
 
+type VehicleFilterId = 'all' | 'auto' | 'busetica' | 'buseta'
+const VEHICLE_FILTERS: { id: VehicleFilterId; label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'auto', label: 'Auto' },
+  { id: 'busetica', label: 'Minivan' },
+  { id: 'buseta', label: 'Bus' },
+]
+
 type RideCardProps = {
   ride: AvailableRide
   passengers: number
@@ -201,6 +209,7 @@ export default function AvailableRidesScreen() {
   const isSearch = !!(params.origin && params.destination)
   const passengers = isSearch ? (params.passengers ?? 1) : 1
   const [showAllDays, setShowAllDays] = useState(false)
+  const [vehicleFilter, setVehicleFilter] = useState<VehicleFilterId>('all')
 
   useFocusEffect(
     useCallback(() => {
@@ -234,6 +243,7 @@ export default function AvailableRidesScreen() {
     if (isSearch) {
       filtered = ownRoutesExcluded.filter((r) =>
         (showAllDays || isToday(r.departure_time)) &&
+        (vehicleFilter === 'all' || r.vehicle_type === vehicleFilter) &&
         new Date(r.departure_time).getTime() > now &&
         matchesQuery(r.origin, params.origin ?? '') &&
         matchesQuery(r.destination, params.destination ?? '')
@@ -244,7 +254,7 @@ export default function AvailableRidesScreen() {
       filtered = ownRoutesExcluded.filter((r) => matchesQuery(r.origin, municipality) || matchesQuery(r.destination, municipality))
     }
     return sortByRelevance(filtered)
-  }, [rides, isSearch, params.origin, params.destination, municipality, user?.id, showAllDays])
+  }, [rides, isSearch, params.origin, params.destination, municipality, user?.id, showAllDays, vehicleFilter])
 
   const selectedRide = visibleRides.find((r) => r.id === selectedId) ?? null
 
@@ -314,23 +324,36 @@ export default function AvailableRidesScreen() {
               <Text style={styles.subtitle}>
                 {passengers} {plural(passengers, 'pasajero', 'pasajeros')} · {rideCount}
               </Text>
-              <View style={styles.dayToggleRow}>
+              <View style={styles.filterChipRow}>
                 <TouchableOpacity
-                  style={[styles.dayToggleChip, !showAllDays && styles.dayToggleChipActive]}
+                  style={[styles.filterChip, !showAllDays && styles.filterChipActive]}
                   onPress={() => setShowAllDays(false)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: !showAllDays }}
                 >
-                  <Text style={[styles.dayToggleText, !showAllDays && styles.dayToggleTextActive]}>Hoy</Text>
+                  <Text style={[styles.filterChipText, !showAllDays && styles.filterChipTextActive]}>Hoy</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.dayToggleChip, showAllDays && styles.dayToggleChipActive]}
+                  style={[styles.filterChip, showAllDays && styles.filterChipActive]}
                   onPress={() => setShowAllDays(true)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: showAllDays }}
                 >
-                  <Text style={[styles.dayToggleText, showAllDays && styles.dayToggleTextActive]}>Todos los días</Text>
+                  <Text style={[styles.filterChipText, showAllDays && styles.filterChipTextActive]}>Todos los días</Text>
                 </TouchableOpacity>
+              </View>
+              <View style={styles.filterChipRow}>
+                {VEHICLE_FILTERS.map((v) => (
+                  <TouchableOpacity
+                    key={v.id}
+                    style={[styles.filterChip, vehicleFilter === v.id && styles.filterChipActive]}
+                    onPress={() => setVehicleFilter(v.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: vehicleFilter === v.id }}
+                  >
+                    <Text style={[styles.filterChipText, vehicleFilter === v.id && styles.filterChipTextActive]}>{v.label}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </>
           ) : (
@@ -520,14 +543,14 @@ const styles = StyleSheet.create({
   stepLabel: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
   title: { marginTop: 4, fontSize: 22, fontWeight: '800', color: COLORS.textPrimary, letterSpacing: -0.2 },
   subtitle: { marginTop: 2, fontSize: 14, color: COLORS.textSecondary },
-  dayToggleRow: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.sm },
-  dayToggleChip: {
+  filterChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginTop: SPACING.sm },
+  filterChip: {
     paddingHorizontal: SPACING.md, paddingVertical: 6, borderRadius: RADIUS.full,
     backgroundColor: COLORS.backgroundAlt,
   },
-  dayToggleChipActive: { backgroundColor: COLORS.primaryTint },
-  dayToggleText: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary },
-  dayToggleTextActive: { color: COLORS.primary },
+  filterChipActive: { backgroundColor: COLORS.primaryTint },
+  filterChipText: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary },
+  filterChipTextActive: { color: COLORS.primary },
 
   listContent: { paddingHorizontal: SPACING.xl, paddingBottom: SPACING.lg },
 
