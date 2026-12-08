@@ -65,8 +65,17 @@ export default function AvailableOffersTab({ isDriver }: HubTabProps) {
         try {
           setProcessing(item.id)
           await acceptRequestDirect(item.id)
-          showSuccess('Viaje aceptado. Lo encontrarás en Aceptadas.')
-          await load()
+          showSuccess('¡Viaje aceptado!')
+          // Directo al mapa en vivo, no de vuelta a esta lista -- ahí el
+          // viaje ya ni aparece (dejó de estar pendiente), obligando a
+          // buscarlo a mano en "Aceptadas". Mismo criterio del lado del
+          // pasajero en AirportRequestDetailsScreen.handleAcceptOffer.
+          navigation.navigate('AirportTripStatus', {
+            requestId: item.id,
+            otherUserName: item.passenger_name,
+            otherUserAvatar: item.passenger_avatar_url,
+            otherUserId: item.passenger_id,
+          })
         } catch (err: any) {
           showError(err.message || 'No se pudo aceptar el viaje')
         } finally {

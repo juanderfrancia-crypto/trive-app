@@ -31,6 +31,12 @@ export default function SetTripPriceScreen() {
 
   const isPropose = mode === 'propose'
 
+  // Subidas rápidas sobre el precio actual, como ya hacen apps grandes del
+  // mismo tipo -- el usuario casi nunca quiere escribir un número desde cero,
+  // quiere subir un poco sobre lo que ya hay.
+  const BUMPS = [5000, 10000, 20000]
+  const handleBump = (amount: number) => setPrice(String(currentPrice + amount))
+
   const handleSubmit = async () => {
     const value = parseInt(price.replace(/\D/g, ''), 10)
     if (!value || value <= 0) {
@@ -81,6 +87,19 @@ export default function SetTripPriceScreen() {
           />
         </View>
 
+        <View style={s.bumpRow}>
+          {BUMPS.map((amount) => (
+            <TouchableOpacity
+              key={amount}
+              style={s.bumpChip}
+              onPress={() => handleBump(amount)}
+              activeOpacity={0.7}
+            >
+              <Text style={s.bumpChipText}>+${amount.toLocaleString('es-CO')}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         <TouchableOpacity
           style={[s.submitBtn, saving && s.submitBtnDisabled]}
           onPress={handleSubmit}
@@ -122,6 +141,16 @@ const s = StyleSheet.create({
   },
   currency: { ...TYPOGRAPHY.h3, color: COLORS.textSecondary, marginRight: SPACING.sm },
   input: { flex: 1, ...TYPOGRAPHY.h3, color: COLORS.textPrimary, paddingVertical: SPACING.md },
+  bumpRow: { flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.lg },
+  bumpChip: {
+    flex: 1,
+    paddingVertical: SPACING.sm + 2,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    alignItems: 'center',
+  },
+  bumpChipText: { ...TYPOGRAPHY.bodySmall, fontWeight: TYPOGRAPHY.weight.bold, color: COLORS.primary },
   submitBtn: {
     height: 52,
     borderRadius: RADIUS.lg,

@@ -68,9 +68,19 @@ export default function AirportRequestDetailsScreen() {
       confirmText: 'Aceptar',
       onConfirm: async () => {
         try {
+          const offer = offers.find((o) => o.id === offerId)
           await acceptPassengerOffer(offerId, requestId)
-          showSuccess('¡Viaje confirmado! El conductor te contactará.')
-          setTimeout(() => navigation.goBack(), 1500)
+          showSuccess('¡Viaje confirmado!')
+          // Directo al mapa en vivo, no de vuelta a "Mis solicitudes" -- ahí
+          // este viaje ya ni aparece (cambió de estado), obligando a buscarlo
+          // a mano en "Aceptadas". Mismo criterio del lado del conductor en
+          // AvailableOffersTab.handleAccept.
+          navigation.replace('AirportTripStatus', {
+            requestId,
+            otherUserName: offer?.driver_name,
+            otherUserAvatar: offer?.driver_avatar_url,
+            otherUserId: offer?.driver_id,
+          })
         } catch (err: any) {
           showError(err.message)
         }
